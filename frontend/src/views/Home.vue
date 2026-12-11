@@ -2,7 +2,7 @@
     <Content>
         <template>
             <section class="grad-blog__intro">
-                Wir sind eine deutsche Arma Community (Arma 3 und Reforger) und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.
+                Wir sind eine deutsche Arma Community und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.
                 <router-link to="/ueber-uns">
                     <span class="material-icons" aria-hidden="true">arrow_forward</span>
                     <span>Mehr lesen</span>
@@ -38,9 +38,9 @@ import EventsVue from '@/components/Home/Events.vue';
         Events: EventsVue
     },
     metaInfo: {
-        title: 'Gruppe Adler: Deutscher Arma 3 und Reforger COOP & TvT Clan',
+        title: 'Gruppe Adler: Deutscher Arma COOP & TvT Clan',
         meta: [
-            { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma 3 und Reforger Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.' }
+            { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.' }
         ]
     }
 })
