@@ -1,0 +1,38 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [api, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+    - name: Checkout from GitHub
+      uses: actions/checkout@v7
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: ${{ matrix.package }}/package-lock.json
+    - name: Install dependencies
+      run: npm ci
+    - name: Lint
+      run: npm run lint -- ${{ matrix.package == 'frontend' && '--no-fix' || '' }}
+    - name: Build
+      run: npm run build
+    - name: Audit production dependencies
+      run: npm audit --omit=dev --audit-level=critical

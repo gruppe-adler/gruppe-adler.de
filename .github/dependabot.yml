@@ -1,0 +1,50 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /api
+    schedule:
+      interval: weekly
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Frontend is on Vue 2 / Vue CLI 5; majors need a migration (Vue 3 / Vite)
+      - dependency-name: vue
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-router
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-template-compiler
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-class-component
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-property-decorator
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-meta
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-gtag
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Node.js majors are bumped manually to the current LTS (keep .nvmrc in sync)
+      - dependency-name: node
+        update-types: [version-update:semver-major]
