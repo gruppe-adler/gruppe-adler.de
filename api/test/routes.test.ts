@@ -39,7 +39,7 @@ describe('write routes require a login', () => {
 
 describe('/api/v1/page', () => {
     it('GET is 404 for an unknown page', async () => {
-        await request(app).get('/api/v1/page/nope').expect(404, { error: "Page with slug '/nope' not found." });
+        await request(app).get('/api/v1/page/nope').expect(404, { error: 'Page with slug \'/nope\' not found.' });
     });
 
     it('GET returns the page with defaults and caching headers', async () => {

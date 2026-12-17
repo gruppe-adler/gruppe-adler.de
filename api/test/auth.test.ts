@@ -4,7 +4,7 @@ import * as oidc from 'openid-client';
 import { createTestApp, TEST_USER } from './helpers/app.js';
 
 vi.mock('openid-client', async (importOriginal) => ({
-    ...await importOriginal<typeof import('openid-client')>(),
+    ...await importOriginal<typeof oidc>(),
     discovery: vi.fn(async () => ({})),
     buildAuthorizationUrl: vi.fn(() => new URL('https://sso.example.com/auth')),
     authorizationCodeGrant: vi.fn()

@@ -11,11 +11,11 @@ import {
 
 import { Container } from './index.js';
 
-@DefaultScope({
+@DefaultScope(() => ({
     include: [
-        { model: (): typeof Container => Container }
+        { model: Container }
     ]
-})
+}))
 @Table({
     paranoid: true
 })
@@ -42,4 +42,6 @@ export default class Page extends Model {
 
     @HasMany(() => Container)
     public containers: Container[];
+
+    declare public updatedAt: Date;
 }

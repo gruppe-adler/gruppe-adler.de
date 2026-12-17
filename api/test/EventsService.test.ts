@@ -177,4 +177,13 @@ describe('ArmaEventsService', () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+
+    it('logs a failed scheduled refresh instead of leaving an unhandled rejection', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        fetchMock.mockResolvedValue({ ok: false, status: 503 } as any);
+
+        await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
+
+        expect(consoleError).toHaveBeenCalledWith('Failed to refresh arma.events events', expect.objectContaining({ message: expect.stringContaining('503') }));
+    });
 });

@@ -2,7 +2,7 @@ import express, { type Express } from 'express';
 import session from 'express-session';
 import bodyParser from 'body-parser';
 
-import { type SessionData } from 'express-session';
+import type { SessionData } from 'express-session';
 import pageRouter from '../../src/v1/routes/page.router.js';
 import containerRouter from '../../src/v1/routes/container.router.js';
 import authRouter from '../../src/v1/routes/auth.router.js';
