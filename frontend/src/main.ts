@@ -1,31 +1,18 @@
-import Vue from 'vue';
+import { createApp } from 'vue';
+import { createHead } from '@unhead/vue/client';
 import App from './App.vue';
-import './plugins/globalComponents';
-import './plugins/globalDirectives';
-import './plugins/gtag';
-import './plugins/meta';
+import globalComponents from './plugins/globalComponents';
+import globalDirectives from './plugins/globalDirectives';
+import gtag from './plugins/gtag';
 import router from './plugins/router';
-import type { AuthUser } from '@/services/sso';
-
-Vue.config.productionTip = false;
 
 const ieHint = document.getElementById('IEHint');
 if (ieHint) ieHint.remove();
 
-Vue.config.ignoredElements = ['grad-navbar'];
-
-new Vue({
-    router,
-    render: h => h(App),
-    data: (): { user: AuthUser | null } => ({
-        user: null
-    }),
-    methods: {
-        isLoggedIn (): boolean {
-            return (this.user !== null);
-        },
-        setUser (user: AuthUser | null = null): void {
-            this.user = user;
-        }
-    }
-}).$mount('#app');
+createApp(App)
+    .use(router)
+    .use(createHead())
+    .use(gtag)
+    .use(globalComponents)
+    .use(globalDirectives)
+    .mount('#app');

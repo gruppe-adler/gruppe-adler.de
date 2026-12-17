@@ -30,11 +30,9 @@
                     </template>
                 </EditableImage>
             </template>
-            <template>
-                <MarkdownTextField
-                    v-model="values.content"
-                />
-            </template>
+            <MarkdownTextField
+                v-model="values.content"
+            />
             <template v-slot:footer>
                 <MarkdownTextField
                     v-model="values.footer"
@@ -60,92 +58,70 @@
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator';
+<script setup lang="ts">
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import equal from 'fast-deep-equal';
 
-import { Container } from '@/services/page';
-import MarkdownTextFieldVue from './MarkdownTextField.vue';
-import EditableFieldVue from './EditableField.vue';
-import ActionButtonVue from '@/components/ActionButton.vue';
-import EditableImageVue from './EditableImage.vue';
-import EditHeaderColorVue from './HeaderColor.vue';
+import type { Container } from '@/services/page';
+import MarkdownTextField from './MarkdownTextField.vue';
+import EditableField from './EditableField.vue';
+import ActionButton from '@/components/ActionButton.vue';
+import EditableImage from './EditableImage.vue';
+import EditHeaderColor from './HeaderColor.vue';
 
-@Component({
-    components: {
-        MarkdownTextField: MarkdownTextFieldVue,
-        EditableField: EditableFieldVue,
-        ActionButton: ActionButtonVue,
-        EditableImage: EditableImageVue,
-        EditHeaderColor: EditHeaderColorVue
-    }
-})
-export default class EditContainerVue extends Vue {
-    @Prop({ required: true }) private container!: Container;
-    private values: Container | null = null;
-    private editHeading = false;
-    private deletePopup = false;
+const props = defineProps<{ container: Container }>();
+const emit = defineEmits<{
+    save: [values: Container | (Partial<Container> & Pick<Container, 'id'>)];
+    delete: [container: Container];
+}>();
 
-    private created () {
-        this.updateValues();
-    }
+const values = ref<Container | null>(null);
+const editHeading = ref(false);
+const deletePopup = ref(false);
+const headingInput = useTemplateRef<HTMLInputElement>('headingInput');
 
-    @Watch('container', { deep: true })
-    private updateValues () {
-        this.values = { ...this.container };
-    }
+function updateValues () {
+    values.value = { ...props.container };
+}
 
-    @Watch('editHeading')
-    private focusTextField () {
-        if (!this.editHeading) return;
+updateValues();
+watch(() => props.container, updateValues, { deep: true });
 
-        this.$nextTick(() => {
-            if (this.$refs.headingInput) {
-                (this.$refs.headingInput as HTMLTextAreaElement).focus();
-            }
-        });
-    }
+watch(editHeading, async () => {
+    if (!editHeading.value) return;
 
-    private get saveShown (): boolean {
-        return !equal(this.container, this.values) || this.container.new === true;
+    await nextTick();
+    headingInput.value?.focus();
+});
+
+const saveShown = computed(() => !equal(props.container, values.value) || props.container.new === true);
+const cancelShown = computed(() => !equal(props.container, values.value) && props.container.new !== true);
+
+function save () {
+    if (values.value === null) return;
+
+    if (values.value.new === true) {
+        emit('save', values.value);
+        return;
     }
 
-    private get cancelShown (): boolean {
-        return !equal(this.container, this.values) && this.container.new !== true;
-    }
+    const updatedValues: Partial<Container> & Pick<Container, 'id'> = {
+        id: values.value.id
+    };
 
-    private save () {
-        if (this.values === null) return;
+    for (const key of Object.keys(values.value) as Array<keyof Container>) {
+        const value = values.value[key];
 
-        if (this.values.new === true) {
-            this.$emit('save', this.values);
-            return;
+        if (value === undefined) continue;
+
+        if (!Object.prototype.hasOwnProperty.call(props.container, key) || !equal(props.container[key], value)) {
+            // key is not present in original container -> we assume it has to be "updated"
+            // value is not the same as it was on the original container -> it has to be updated
+            (updatedValues as Record<string, unknown>)[key] = value;
         }
-
-        const updatedValues: Partial<Container> & Pick<Container, 'id'> = {
-            id: this.values.id
-        };
-
-        for (const key in this.values) {
-            if (Object.prototype.hasOwnProperty.call(this.values, key)) {
-                // @ts-ignore
-                const value = this.values[key];
-
-                if (value === undefined) continue;
-
-                // @ts-ignore
-                if (!Object.prototype.hasOwnProperty.call(this.container, key) || !equal(this.container[key], value)) {
-                    // key is not present in original container -> we assume it has to be "updated"
-                    // value is not the same as it was on the original container -> it has to be updated
-
-                    // @ts-ignore
-                    updatedValues[key] = value;
-                }
-            }
-        }
-
-        this.$emit('save', updatedValues);
     }
+
+    emit('save', updatedValues);
 }
 </script>
 

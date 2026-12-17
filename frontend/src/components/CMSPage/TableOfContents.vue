@@ -4,90 +4,81 @@
             v-for="(c, i) in containers"
             :class="[i == currentId ? 'grad-toc--active' : '']"
             :key="i"
-            :href="`#${headingToID(c)}`"
-            @click="onLinkClicked($event, headingToID(c))"
+            :href="`#${containerID(c)}`"
+            @click="onLinkClicked($event, containerID(c))"
         >
             {{c.heading}}
         </a>
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
-import { Container } from '@/services/page';
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import type { Container } from '@/services/page';
 import { headingToID } from '@/services/headingToID';
 
-@Component
-export default class TableOfContents extends Vue {
-    @Prop({ default: () => [], type: Array }) private containers!: Container[];
-    private currentId = -1;
-    private offset = -120;
+const props = withDefaults(defineProps<{ containers?: Container[] }>(), {
+    containers: () => []
+});
 
-    private created () {
-        window.addEventListener('scroll', this.handleScroll);
+const route = useRoute();
+const router = useRouter();
 
-        if (this.$route.hash.length > 0) {
-            this.$nextTick(() => {
-                this.scrollTo(this.$route.hash.substr(1));
-            });
-        } else {
-            this.$nextTick(() => {
-                this.updateCurrentContainer();
-            });
-        }
-    }
+const currentId = ref(-1);
+const offset = -120;
 
-    private onLinkClicked (event: MouseEvent, id: string) {
-        event.preventDefault();
+function containerID (container: Container): string {
+    return headingToID(container.heading);
+}
 
-        const hash = `#${id}`.toLowerCase();
-        if (this.$route.hash.toLowerCase() !== hash) this.$router.push({ hash });
+function scrollTo (id: string) {
+    const el = document.getElementById(id);
+    if (el === null) return;
 
-        this.scrollTo(id);
-    }
+    const { top } = el.getBoundingClientRect();
+    const offsetPosition = top + offset + window.scrollY;
 
-    private scrollTo (id: string) {
-        const el = document.getElementById(id);
-        if (el === null) return;
+    window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+}
 
-        const { top } = el.getBoundingClientRect();
-        const offsetPosition = top + this.offset + window.scrollY;
+function onLinkClicked (event: MouseEvent, id: string) {
+    event.preventDefault();
 
-        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-    }
+    const hash = `#${id}`.toLowerCase();
+    if (route.hash.toLowerCase() !== hash) router.push({ hash });
 
-    private beforeDestroy () {
-        window.removeEventListener('scroll', this.handleScroll);
-    }
+    scrollTo(id);
+}
 
-    /**
-     * Find the first container which is completely shown and sets it's id as this.currentId
-     */
-    private handleScroll () {
-        this.updateCurrentContainer();
-    }
+/**
+ * Find the first container which is completely shown and sets it's id as currentId
+ */
+function updateCurrentContainer () {
+    // itereate all containers and find the one first one which is more than 50px from top of screen
+    for (let index = 0; index < props.containers.length; index++) {
+        const container = document.getElementById(headingToID(props.containers[index].heading));
+        if (container) {
+            const top = container.getBoundingClientRect().top;
 
-    private updateCurrentContainer () {
-        if (!this.containers) return;
-
-        // itereate all containers and find the one first one which is more than 50px from top of screen
-        for (let index = 0; index < this.containers.length; index++) {
-            const container = document.getElementById(headingToID(this.containers[index].heading));
-            if (container) {
-                const top = container.getBoundingClientRect().top;
-
-                if (top > 50) {
-                    this.currentId = index;
-                    return;
-                }
+            if (top > 50) {
+                currentId.value = index;
+                return;
             }
         }
     }
-
-    private headingToID (container: Container): string {
-        return headingToID(container.heading);
-    }
 }
+
+window.addEventListener('scroll', updateCurrentContainer);
+onBeforeUnmount(() => window.removeEventListener('scroll', updateCurrentContainer));
+
+nextTick(() => {
+    if (route.hash.length > 0) {
+        scrollTo(route.hash.substring(1));
+    } else {
+        updateCurrentContainer();
+    }
+});
 </script>
 
 <style lang="scss" scoped>

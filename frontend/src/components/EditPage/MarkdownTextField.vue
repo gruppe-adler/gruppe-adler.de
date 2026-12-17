@@ -2,9 +2,9 @@
     <EditableField v-model="editMode">
         <template v-slot:edit>
             <textarea
-                ref ="textArea"
+                ref="textArea"
                 v-model="md"
-                @input="expandToHeigtht"
+                @input="expandToHeight"
                 @blur="editMode = false"
             ></textarea>
         </template>
@@ -12,47 +12,32 @@
     </EditableField>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator';
-import EditableFieldVue from './EditableField.vue';
-import MarkdownVue from '@/components/Markdown.vue';
+<script setup lang="ts">
+import { nextTick, ref, useTemplateRef, watch } from 'vue';
+import EditableField from './EditableField.vue';
+import Markdown from '@/components/Markdown.vue';
 
-@Component({
-    components: {
-        EditableField: EditableFieldVue,
-        Markdown: MarkdownVue
-    }
-})
-export default class MarkdownTextFieldVue extends Vue {
-    @Prop({ default: '', type: String }) private value!: string;
+const md = defineModel<string>({ default: '' });
 
-    private editMode = false;
+const editMode = ref(false);
+const textArea = useTemplateRef<HTMLTextAreaElement>('textArea');
 
-    private get md (): string { return this.value; }
-    private set md (val: string) { this.$emit('input', val); }
+function expandToHeight () {
+    if (!textArea.value) return;
 
-    @Watch('editMode')
-    private focusTextField () {
-        if (!this.editMode) return;
-
-        this.$nextTick(() => {
-            if (this.$refs.textArea) {
-                (this.$refs.textArea as HTMLTextAreaElement).focus();
-                this.expandToHeigtht();
-            }
-        });
-    }
-
-    private expandToHeigtht () {
-        if (!this.$refs.textArea) return;
-
-        const textarea = this.$refs.textArea as HTMLTextAreaElement;
-
-        textarea.style.height = '';
-
-        textarea.style.height = `${textarea.scrollHeight}px`;
-    }
+    textArea.value.style.height = '';
+    textArea.value.style.height = `${textArea.value.scrollHeight}px`;
 }
+
+watch(editMode, async () => {
+    if (!editMode.value) return;
+
+    await nextTick();
+    if (textArea.value) {
+        textArea.value.focus();
+        expandToHeight();
+    }
+});
 </script>
 
 <style lang="scss" scoped>

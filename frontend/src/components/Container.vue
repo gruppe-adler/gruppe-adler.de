@@ -1,5 +1,5 @@
 <template>
-    <section class="grad-container" ref="container">
+    <section class="grad-container" :style="headerStyle">
         <header v-if="$slots.header" class="grad-container__header">
             <slot name="header" />
         </header>
@@ -15,33 +15,20 @@
     </section>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator';
+<script setup lang="ts">
+import { computed } from 'vue';
 import { contrastColor } from '@/services/color';
 
-@Component
-export default class ContainerVue extends Vue {
-    @Prop() private headerColor?: string;
+const props = defineProps<{ headerColor?: string | null }>();
 
-    private created () {
-        this.updateHeaderColor();
-    }
+const headerStyle = computed(() => {
+    if (!props.headerColor) return {};
 
-    @Watch('headerColor')
-    private updateHeaderColor () {
-        this.$nextTick(() => {
-            if (this.headerColor) {
-                (this.$refs.container as HTMLElement).style.setProperty('--grad-container-header-color', this.headerColor);
-
-                const textColor = contrastColor(this.headerColor);
-                (this.$refs.container as HTMLElement).style.setProperty('--grad-container-header-text-color', textColor || '');
-            } else {
-                (this.$refs.container as HTMLElement).style.setProperty('--grad-container-header-color', '');
-                (this.$refs.container as HTMLElement).style.setProperty('--grad-container-header-text-color', '');
-            }
-        });
-    }
-}
+    return {
+        '--grad-container-header-color': props.headerColor,
+        '--grad-container-header-text-color': contrastColor(props.headerColor) || ''
+    };
+});
 </script>
 
 <style lang="scss">

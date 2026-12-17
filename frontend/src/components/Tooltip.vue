@@ -5,41 +5,42 @@
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator';
+<script setup lang="ts">
+import { nextTick, ref, useTemplateRef, watch } from 'vue';
 
-@Component
-export default class TooltipVue extends Vue {
-    @Prop({ default: '' }) private text!: string;
-    private shown = false;
+withDefaults(defineProps<{ text?: string }>(), { text: '' });
 
-    /**
-     * @description Adjusts position of tooltip to make sure it doesn't clip over the left side of the screen
-     * @author DerZade
-     */
-    @Watch('shown')
+const shown = ref(false);
+const tooltip = useTemplateRef<HTMLSpanElement>('tooltip');
 
-    // @ts-ignore
-    private fixClipping () {
-        if (!this.shown) return;
+/**
+ * @description Adjusts position of tooltip to make sure it doesn't clip over the left side of the screen
+ * @author DerZade
+ */
+async function fixClipping () {
+    if (!shown.value) return;
 
-        // try again on the next tick if the text field wrapper isn't rendered atm
-        if (!this.$refs.tooltip) return this.$nextTick(this.fixClipping);
+    // try again on the next tick if the text field wrapper isn't rendered atm
+    if (!tooltip.value) {
+        await nextTick();
+        if (!tooltip.value) return;
+    }
 
-        // find offset from left screen border
-        const div = this.$refs.tooltip as HTMLSpanElement;
-        const left = div.getBoundingClientRect().left;
+    // find offset from left screen border
+    const div = tooltip.value;
+    const left = div.getBoundingClientRect().left;
 
-        // make sure the wrapper is a minimum 8px away of the left screen border
-        if (left > 8) {
-            div.style.marginLeft = '';
-        } else {
-            const prevMargin = div.style.marginLeft ? Number.parseFloat(div.style.marginLeft) : 0;
+    // make sure the wrapper is a minimum 8px away of the left screen border
+    if (left > 8) {
+        div.style.marginLeft = '';
+    } else {
+        const prevMargin = div.style.marginLeft ? Number.parseFloat(div.style.marginLeft) : 0;
 
-            div.style.marginLeft = `${prevMargin + 8 - left}px`;
-        }
+        div.style.marginLeft = `${prevMargin + 8 - left}px`;
     }
 }
+
+watch(shown, fixClipping);
 </script>
 
 <style lang="scss" scoped>

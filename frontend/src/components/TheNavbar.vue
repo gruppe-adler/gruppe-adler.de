@@ -1,61 +1,57 @@
 <template>
     <grad-navbar
         @gradpathchanged="onPathChanged"
-        :active-path="$route.path"
+        :active-path="route.path"
         :nav-style="navCollapsed ? 'transition: transform .25s ease-in-out; transform: translateY(-100%);' : 'transition: transform .25s ease-in-out;'"
     ></grad-navbar>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 
 import { GradNavbar, GradPathChangedEvent } from '@gruppe-adler/navbar-component';
 
-customElements.define('grad-navbar', GradNavbar);
+if (!customElements.get('grad-navbar')) customElements.define('grad-navbar', GradNavbar);
 
 let lastPath = '';
 
-@Component
-export default class TheNavbarVue extends Vue {
-    private pageYOffset = 0; // for hiding nav bar when scrolling
-    private navCollapsed = false; // for hiding nav bar when scrolling
+const route = useRoute();
+const router = useRouter();
 
-    private created () {
-        window.addEventListener('scroll', this.handleScroll);
+let lastScrollY = 0; // for hiding nav bar when scrolling
+const navCollapsed = ref(false); // for hiding nav bar when scrolling
+
+function onPathChanged (event: GradPathChangedEvent) {
+    if (event.gradPath !== lastPath && event.gradPath !== route.path) {
+        lastPath = event.gradPath;
+        router.push(event.gradPath);
     }
 
-    private beforeDestroy () {
-        window.removeEventListener('scroll', this.handleScroll);
-    }
-
-    private onPathChanged (event: GradPathChangedEvent) {
-        if (event.gradPath !== lastPath && event.gradPath !== this.$route.path) {
-            lastPath = event.gradPath;
-            this.$router.push(event.gradPath);
-        }
-
-        event.preventDefault();
-    }
-
-    /**
-     * @description Window scroll handler callback. Hides navbar when user is scrolled down
-     * @author DerZade
-     */
-    private handleScroll () {
-        if (pageYOffset > this.pageYOffset) {
-            // user scrolled down
-            if (pageYOffset > 80) {
-                this.navCollapsed = true;
-                document.body.classList.add('grad-nav-collapsed');
-            }
-        } else {
-            // user scrolled up
-            this.navCollapsed = false;
-            document.body.classList.remove('grad-nav-collapsed');
-        }
-        this.pageYOffset = pageYOffset;
-    }
+    event.preventDefault();
 }
+
+/**
+ * @description Window scroll handler callback. Hides navbar when user is scrolled down
+ * @author DerZade
+ */
+function handleScroll () {
+    if (window.scrollY > lastScrollY) {
+        // user scrolled down
+        if (window.scrollY > 80) {
+            navCollapsed.value = true;
+            document.body.classList.add('grad-nav-collapsed');
+        }
+    } else {
+        // user scrolled up
+        navCollapsed.value = false;
+        document.body.classList.remove('grad-nav-collapsed');
+    }
+    lastScrollY = window.scrollY;
+}
+
+window.addEventListener('scroll', handleScroll);
+onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll));
 </script>
 <style lang="scss" scoped>
 body.grad-nav-collapsed grad-navbar {

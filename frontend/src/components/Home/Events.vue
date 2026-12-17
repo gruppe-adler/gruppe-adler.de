@@ -50,141 +50,113 @@
     </Container>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
-import { fetchEvents, ArmaEvent, isInFuture } from '@/services/events';
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue';
+import { fetchEvents, type ArmaEvent, isInFuture as isDateInFuture } from '@/services/events';
 
 const padNum = (num: number) => `${num}`.padStart(2, '0');
 const weekDays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
-@Component
-export default class Events extends Vue {
-    private loading = true;
-    private error = false;
-    private scrollLeft = false;
-    private scrollRight = false;
-    private events: ArmaEvent[] = [
-        {
-            date: new Date(0),
-            title: '',
-            url: '',
-            attendance: [0, 0]
-        },
-        {
-            date: new Date(0),
-            title: '',
-            url: '',
-            attendance: [0, 0]
-        },
-        {
-            date: new Date(0),
-            title: '',
-            url: '',
-            attendance: [0, 0]
-        }
-    ];
+const placeholderEvent = (): ArmaEvent => ({
+    date: new Date(0),
+    title: '',
+    url: '',
+    attendance: [0, 0]
+});
 
-    private expanded = true;
-    private small = true;
-    private resizeObserver: null | ResizeObserver = null;
+const loading = ref(true);
+const error = ref(false);
+const scrollLeft = ref(false);
+const scrollRight = ref(false);
+const events = ref<ArmaEvent[]>([placeholderEvent(), placeholderEvent(), placeholderEvent()]);
+const expanded = ref(true);
+const small = ref(true);
+const list = useTemplateRef<HTMLElement>('list');
 
-    private created () {
-        this.load();
-        this.resizeObserver = new ResizeObserver(() => {
-            const list = this.$refs.list as HTMLElement | undefined;
-            if (!list) return;
+async function load () {
+    loading.value = true;
+    error.value = false;
 
-            const { width } = list.getBoundingClientRect();
-
-            this.small = width < 580;
-
-            if (this.small) this.onContainerScroll();
-        });
+    try {
+        events.value = await fetchEvents();
+    } catch (err) {
+        console.error(err);
+        error.value = true;
     }
 
-    private mounted () {
-        const list = this.$refs.list;
-        if (!list || !this.resizeObserver) return;
-        this.resizeObserver.observe(list as HTMLElement);
-    }
-
-    private updated () {
-        const list = this.$refs.list;
-        if (!list || !this.resizeObserver) return;
-        this.resizeObserver.observe(list as HTMLElement);
-    }
-
-    private beforeDestory () {
-        if (this.resizeObserver) this.resizeObserver.disconnect();
-    }
-
-    private async load () {
-        this.loading = true;
-        this.error = false;
-
-        try {
-            this.events = await fetchEvents();
-        } catch (err) {
-            console.error(err);
-            this.error = true;
-        }
-
-        this.loading = false;
-    }
-
-    /**
-     * Open thread of given event in new tab
-     * @param {ArmaEvent} event Event to open
-     */
-    private openEvent (event: ArmaEvent) {
-        const win = window.open(event.url, '_blank');
-        if (win === null) return;
-        win.focus();
-    }
-
-    /**
-     * Format date
-     * @param {Date} data Date to format
-     * @returns {string} formatted Date
-     */
-    private formatDate (date: Date): string {
-        return `${weekDays[date.getDay()]}, ${padNum(date.getDate())}.${padNum(date.getMonth() + 1)}`;
-    }
-
-    /**
-     * Checks wether event is in future
-     * @param {ArmaEvent} event
-     */
-    private isInFuture (event: ArmaEvent): boolean {
-        return isInFuture(event.date);
-    }
-
-    private onContainerScroll () {
-        const list = this.$refs.list as HTMLElement | undefined;
-        if (!list) return;
-
-        const { scrollLeft, scrollWidth, clientWidth } = list;
-
-        this.scrollLeft = (scrollLeft !== 0);
-        this.scrollRight = (scrollWidth - scrollLeft !== clientWidth);
-    }
-
-    private scroll (factor: number) {
-        const list = this.$refs.list as HTMLElement | undefined;
-        if (!list) return;
-
-        const { scrollLeft, scrollWidth, clientWidth } = list;
-
-        const newScrollLeft = scrollLeft + (clientWidth / 2) * factor;
-
-        list.scrollTo({
-            top: 0,
-            left: Math.max(0, Math.min(newScrollLeft, scrollWidth - clientWidth)),
-            behavior: 'smooth'
-        });
-    }
+    loading.value = false;
 }
 
+/**
+ * Open thread of given event in new tab
+ * @param {ArmaEvent} event Event to open
+ */
+function openEvent (event: ArmaEvent) {
+    const win = window.open(event.url, '_blank');
+    if (win === null) return;
+    win.focus();
+}
+
+/**
+ * Format date
+ * @param {Date} date Date to format
+ * @returns {string} formatted Date
+ */
+function formatDate (date: Date): string {
+    return `${weekDays[date.getDay()]}, ${padNum(date.getDate())}.${padNum(date.getMonth() + 1)}`;
+}
+
+/**
+ * Checks wether event is in future
+ * @param {ArmaEvent} event
+ */
+function isInFuture (event: ArmaEvent): boolean {
+    return isDateInFuture(event.date);
+}
+
+function onContainerScroll () {
+    if (!list.value) return;
+
+    const { scrollLeft: left, scrollWidth, clientWidth } = list.value;
+
+    scrollLeft.value = (left !== 0);
+    scrollRight.value = (scrollWidth - left !== clientWidth);
+}
+
+function scroll (factor: number) {
+    if (!list.value) return;
+
+    const { scrollLeft: left, scrollWidth, clientWidth } = list.value;
+
+    const newScrollLeft = left + (clientWidth / 2) * factor;
+
+    list.value.scrollTo({
+        top: 0,
+        left: Math.max(0, Math.min(newScrollLeft, scrollWidth - clientWidth)),
+        behavior: 'smooth'
+    });
+}
+
+const resizeObserver = new ResizeObserver(() => {
+    if (!list.value) return;
+
+    const { width } = list.value.getBoundingClientRect();
+
+    small.value = width < 580;
+
+    if (small.value) onContainerScroll();
+});
+
+// the list is re-created when an error is resolved, so (re-)observe after every render
+function observeList () {
+    if (list.value) resizeObserver.observe(list.value);
+}
+
+onMounted(observeList);
+onUpdated(observeList);
+onBeforeUnmount(() => resizeObserver.disconnect());
+
+load();
 </script>
 
 <style lang="scss" scoped>

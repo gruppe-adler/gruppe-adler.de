@@ -1,9 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue2';
+import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
-    plugins: [vue()],
+    plugins: [
+        vue({
+            template: {
+                compilerOptions: { isCustomElement: tag => tag === 'grad-navbar' }
+            }
+        })
+    ],
     resolve: {
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
     },

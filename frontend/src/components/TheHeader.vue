@@ -6,8 +6,9 @@
     </header>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 
 const DEFAULT_VIDEO = 'roadblock.mp4';
 
@@ -18,24 +19,20 @@ const videos: { [key: string]: string } = {
     kontakt: 'ieds.mp4'
 };
 
-@Component
-export default class TheHeaderVue extends Vue {
-    private get video (): string {
-        const routeParts = this.$route.path.split('/').filter(s => s.length > 0).map(s => s.toLowerCase());
+const route = useRoute();
+const baseUrl = import.meta.env.BASE_URL;
 
-        if (routeParts.length === 0) return DEFAULT_VIDEO;
+const video = computed((): string => {
+    const routeParts = route.path.split('/').filter(s => s.length > 0).map(s => s.toLowerCase());
 
-        if (Object.prototype.hasOwnProperty.call(videos, routeParts[0])) {
-            return videos[routeParts[0]];
-        }
+    if (routeParts.length === 0) return DEFAULT_VIDEO;
 
-        return DEFAULT_VIDEO;
+    if (Object.prototype.hasOwnProperty.call(videos, routeParts[0])) {
+        return videos[routeParts[0]];
     }
 
-    private get baseUrl (): string {
-        return import.meta.env.BASE_URL;
-    }
-}
+    return DEFAULT_VIDEO;
+});
 </script>
 
 <style lang="scss" scoped>

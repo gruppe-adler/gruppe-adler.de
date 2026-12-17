@@ -1,34 +1,7 @@
-import Vue, { AsyncComponent } from 'vue';
-import VueRouter, { RouteConfig, Route } from 'vue-router';
-import ErrorVue from '@/components/Error.vue';
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import LoaderVue from '@/components/Loader.vue';
 import CMSPageVue from '@/views/CMSPage.vue';
 import HomeVue from '@/views/Home.vue';
-
-// CMS and home pages are bundled with the app, only the editor is loaded on demand
-const AsyncCMSPage: AsyncComponent = () => ({
-    component: Promise.resolve(CMSPageVue),
-    loading: LoaderVue,
-    error: ErrorVue,
-    delay: 200,
-    timeout: 10000
-});
-
-const AsyncEditPage: AsyncComponent = () => ({
-    component: import('@/views/EditPage.vue'),
-    loading: LoaderVue,
-    error: ErrorVue,
-    delay: 200,
-    timeout: 10000
-});
-
-const AsyncHomePage: AsyncComponent = () => ({
-    component: Promise.resolve(HomeVue),
-    loading: LoaderVue,
-    error: ErrorVue,
-    delay: 200,
-    timeout: 10000
-});
 
 const redirects: { [from: string]: string } = {
     '/': '/home',
@@ -38,46 +11,44 @@ const redirects: { [from: string]: string } = {
     '/mitspielen': '/mitspielen/allgemeines'
 };
 
-Vue.use(VueRouter);
+const externalRedirect = (path: string, url: string): RouteRecordRaw => ({
+    path,
+    // never rendered: the navigation is aborted, the record only needs a component
+    component: LoaderVue,
+    beforeEnter () {
+        window.location.href = url;
+        return false;
+    }
+});
 
-const routes: Array<RouteConfig> = [
+// CMS and home pages are bundled with the app, only the editor is loaded on demand
+const routes: RouteRecordRaw[] = [
     {
-        path: '*',
-        component: AsyncCMSPage
+        path: '/:pathMatch(.*)*',
+        component: CMSPageVue
     },
     {
-        path: '/edit/*',
-        component: AsyncEditPage
+        path: '/edit/:pathMatch(.*)*',
+        component: () => import('@/views/EditPage.vue')
     },
     {
         path: '/home',
-        component: AsyncHomePage
+        component: HomeVue
     },
-    {
-        path: '/forum',
-        beforeEnter () {
-            window.location.href = 'https://forum.gruppe-adler.de';
-        }
-    },
-    {
-        path: '/wiki',
-        beforeEnter () {
-            window.location.href = 'https://wiki.gruppe-adler.de/';
-        }
-    }
+    externalRedirect('/forum', 'https://forum.gruppe-adler.de'),
+    externalRedirect('/wiki', 'https://wiki.gruppe-adler.de/')
 ];
 
 for (const [from, to] of Object.entries(redirects)) {
     routes.push({ path: from, redirect: to });
 }
 
-const router = new VueRouter({
-    mode: 'history',
-    scrollBehavior (to: Route, from: Route) {
+const router = createRouter({
+    history: createWebHistory(import.meta.env.BASE_URL),
+    scrollBehavior (to, from) {
         if (to.path === from.path) return;
-        return { x: 0, y: 0 };
+        return { left: 0, top: 0 };
     },
-    base: import.meta.env.BASE_URL,
     routes
 });
 

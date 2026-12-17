@@ -7,7 +7,6 @@
     "jsx": "preserve",
     "noEmit": true,
     "isolatedModules": true,
-    "experimentalDecorators": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -26,9 +25,6 @@
       "dom",
       "dom.iterable"
     ]
-  },
-  "vueCompilerOptions": {
-    "target": 2.7
   },
   "include": [
     "src/**/*.ts",

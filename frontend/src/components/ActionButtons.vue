@@ -1,16 +1,10 @@
-<template functional>
+<template>
     <div class="grad-action-buttons">
         <div>
             <slot />
         </div>
     </div>
 </template>
-
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
-@Component
-export default class ActionButtonsVue extends Vue {}
-</script>
 
 <style lang="scss">
 .grad-action-buttons {

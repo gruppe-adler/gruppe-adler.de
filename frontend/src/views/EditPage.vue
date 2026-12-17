@@ -3,37 +3,33 @@
         <ActionButtons>
             <ActionButton icon="add" tooltip="Container hinzufügen" @click="addContainer" />
         </ActionButtons>
-        <template>
-            <Container>
-                <template>
-                <form class="grad-edit-page__form">
-                    <label for="page-title">Titel</label>
-                    <input type="text" id="page-title" v-model="values.title" />
-                    <span>Kurzer Name wird im Browser Tab angezeigt. (Bitte ohne "- Gruppe Adler" angeben)</span>
-                    <label for="page-description">Beschreibung</label>
-                    <textarea id="page-description" type="text" v-model="values.description" rows="5" />
-                    <span>Für Google. Sollte min 100 Zeichen und max. 155 Zeichen lang sein.</span>
-                    <label for="page-priority">Priorität</label>
-                    <input type="number" max="1" min="0" step="0.1" id="page-title" v-model.number="values.priority" />
-                    <span>Priorität für sitemap.xml <a target="_blank" rel="noreferrer" href="https://www.sitemaps.org/protocol.html#prioritydef">(siehe hier)</a>. Standard ist 0.5 und sollte auch in den meisten Fällen so bleiben.</span>
-                    <input type="checkbox" id="page-toc" v-model="values.toc" />
-                    <label for="page-toc">Inhaltsverzeichnis anzeigen</label>
-                    <span>Ein Inhaltsverzeichnis wird nur bei Seiten mit mehreren Containern angezeigt.</span>
-                </form>
-                <div class="grad-edit-page__setting-actions">
-                    <ActionButton v-if="saveShown" icon="save" tooltip="Einstellungen speichern" color="#66AA66" @click="save" />
-                </div>
-                </template>
-            </Container>
-            <EditContainer
-                v-for="(c, i) in page.containers"
-                :key="c.id"
-                :id="`grad-container-${c.id}`"
-                :container="c"
-                @save="saveContainer(i, $event)"
-                @delete="deleteContainer(i, $event)"
-            />
-        </template>
+        <Container>
+            <form class="grad-edit-page__form">
+                <label for="page-title">Titel</label>
+                <input type="text" id="page-title" v-model="values.title" />
+                <span>Kurzer Name wird im Browser Tab angezeigt. (Bitte ohne "- Gruppe Adler" angeben)</span>
+                <label for="page-description">Beschreibung</label>
+                <textarea id="page-description" type="text" v-model="values.description" rows="5" />
+                <span>Für Google. Sollte min 100 Zeichen und max. 155 Zeichen lang sein.</span>
+                <label for="page-priority">Priorität</label>
+                <input type="number" max="1" min="0" step="0.1" id="page-title" v-model.number="values.priority" />
+                <span>Priorität für sitemap.xml <a target="_blank" rel="noreferrer" href="https://www.sitemaps.org/protocol.html#prioritydef">(siehe hier)</a>. Standard ist 0.5 und sollte auch in den meisten Fällen so bleiben.</span>
+                <input type="checkbox" id="page-toc" v-model="values.toc" />
+                <label for="page-toc">Inhaltsverzeichnis anzeigen</label>
+                <span>Ein Inhaltsverzeichnis wird nur bei Seiten mit mehreren Containern angezeigt.</span>
+            </form>
+            <div class="grad-edit-page__setting-actions">
+                <ActionButton v-if="saveShown" icon="save" tooltip="Einstellungen speichern" color="#66AA66" @click="save" />
+            </div>
+        </Container>
+        <EditContainer
+            v-for="(c, i) in page.containers"
+            :key="c.id"
+            :id="`grad-container-${c.id}`"
+            :container="c"
+            @save="saveContainer(i, $event)"
+            @delete="deleteContainer(i, $event)"
+        />
         <Snackbar v-model="snackbar" :color="snackbarColor" />
     </Content>
     <Content v-else>
@@ -44,255 +40,243 @@
         <Loader v-else />
     </Content>
 </template>
-<script lang="ts">
-import { Component, Vue, Watch } from 'vue-property-decorator';
-import { Route } from 'vue-router';
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
-import ActionButtonsVue from '@/components/ActionButtons.vue';
-import ActionButtonVue from '@/components/ActionButton.vue';
-import EditContainerVue from '@/components/EditPage/EditContainer.vue';
-import SnackbarVue from '@/components/EditPage/Snackbar.vue';
+import ActionButtons from '@/components/ActionButtons.vue';
+import ActionButton from '@/components/ActionButton.vue';
+import EditContainer from '@/components/EditPage/EditContainer.vue';
+import Snackbar from '@/components/EditPage/Snackbar.vue';
 
-import { Page, Container, loadPage, updatePage, createContainer, updateContainer, createPage, deleteContainer } from '@/services/page';
+import { type Page, type Container, loadPage, updatePage, createContainer, updateContainer, createPage as createPageRequest, deleteContainer as deleteContainerRequest } from '@/services/page';
 import ResponseError from '@/services/utils/ResponseError';
 
-@Component({
-    components: {
-        ActionButtons: ActionButtonsVue,
-        ActionButton: ActionButtonVue,
-        EditContainer: EditContainerVue,
-        Snackbar: SnackbarVue
+type PageSettings = Pick<Page, 'toc' | 'title' | 'description' | 'priority'>;
+
+const route = useRoute();
+
+const page = ref<Page | null>(null);
+const loadingError = ref(false);
+const newPage = ref(false);
+const snackbar = ref('');
+const snackbarColor = ref('#66AA66');
+const values = ref<PageSettings>({
+    toc: true,
+    title: '',
+    description: '',
+    priority: 0.5
+});
+
+function showError (message: string, err: ResponseError) {
+    snackbarColor.value = 'rgb(201, 17, 6)';
+    snackbar.value = `${message} (${err.response.status} - ${err.response.statusText})`;
+}
+
+function showSuccess (message: string) {
+    snackbarColor.value = '#66AA66';
+    snackbar.value = message;
+}
+
+function addContainer () {
+    if (page.value === null) return;
+    const containers = page.value.containers;
+
+    // generate random id for new container and make sure another container doesn't have it yet
+    let id = Math.floor(Math.random() * 10000);
+    while (containers.findIndex(c => c.id === id) > -1) {
+        id = Math.floor(Math.random() * 10000);
     }
-})
-export default class PageVue extends Vue {
-    private page: Page | null = null;
-    private loadingError = false;
-    private newPage = false;
-    private snackbar = '';
-    private snackbarColor = '#66AA66';
-    private values: Pick<Page, 'toc' | 'title' | 'description' | 'priority'> = {
-        toc: true,
-        title: '',
-        description: '',
-        priority: 0.5
-    };
 
-    private created () {
-        this.fetchPageData();
+    // find highest index and add one
+    let index = 0;
+    if (containers.length > 0) {
+        index = 1 + containers[containers.length - 1].index;
     }
 
-    @Watch('$route')
-    private routeChanged (to: Route, from: Route) {
-        if (to.path === from.path) return;
+    containers.push({
+        id,
+        heading: 'Titel hinzufügen...',
+        content: 'Inhalt hinzufügen...',
+        footer: '',
+        headerImage: null,
+        pinnedImage: null,
+        headerColor: null,
+        index,
+        new: true,
+        pageSlug: route.path.replace(/^\/edit/i, '')
+    });
 
-        this.fetchPageData();
-    }
+    nextTick(() => {
+        const el = document.getElementById(`grad-container-${id}`);
+        if (el === null) return;
 
-    private addContainer () {
-        if (this.page === null) return;
+        el.scrollIntoView({ behavior: 'smooth' });
+    });
+}
 
-        // generate random id for new container and make sure another container doesn't have it yet
-        let id = Math.floor(Math.random() * 10000);
-        while (this.page.containers.findIndex(c => c.id === id) > -1) {
-            id = Math.floor(Math.random() * 10000);
+/**
+ * Creates the page on the server, for pages which do not exist yet
+ * @returns {boolean} whether the page was created
+ */
+async function createPage (): Promise<boolean> {
+    if (page.value === null) return false;
+
+    let created: Page;
+
+    try {
+        created = await createPageRequest(page.value);
+    } catch (err) {
+        if (ResponseError.is(err)) {
+            showError('Beim Speichern des Containers ist ein Fehler aufgetreten', err);
+            return false;
         }
 
-        // find highest index and add one
-        let index = 0;
-        if (this.page.containers.length > 0) {
-            index = 1 + this.page.containers[this.page.containers.length - 1].index;
-        }
-
-        this.page.containers.push({
-            id,
-            heading: 'Titel hinzufügen...',
-            content: 'Inhalt hinzufügen...',
-            footer: '',
-            headerImage: null,
-            pinnedImage: null,
-            headerColor: null,
-            index,
-            new: true,
-            pageSlug: this.$route.path.replace(/^\/edit/i, '')
-        });
-
-        this.$nextTick(() => {
-            const el = document.getElementById(`grad-container-${id}`);
-            if (el === null) return;
-
-            el.scrollIntoView({ behavior: 'smooth' });
-        });
+        throw err;
     }
 
-    private async saveContainer (index: number, newValues: Container) {
-        if (this.page === null) return;
+    created.containers = page.value.containers;
 
-        // this a new page so we have to create the page first
-        if (this.newPage) {
-            try {
-                await this.createPage();
-            } catch (err) {
-                return;
-            }
+    page.value = created;
+    newPage.value = false;
+    return true;
+}
+
+async function saveContainer (index: number, newValues: Partial<Container> & Pick<Container, 'id'>) {
+    if (page.value === null) return;
+
+    // this a new page so we have to create the page first
+    if (newPage.value && !(await createPage())) return;
+
+    let newContainer: Container;
+
+    try {
+        if (newValues.new === true) {
+            newContainer = await createContainer(newValues as Container);
+        } else {
+            newContainer = await updateContainer(newValues);
+        }
+    } catch (err) {
+        if (ResponseError.is(err)) {
+            showError('Beim Speichern des Containers ist ein Fehler aufgetreten', err);
+            return;
         }
 
-        let newContainer: Container;
+        throw err;
+    }
 
+    page.value.containers[index] = newContainer;
+
+    showSuccess('Speichern erfolgreich!');
+}
+
+async function deleteContainer (index: number, container: Container) {
+    if (page.value === null) return;
+
+    if (container.new !== true) {
         try {
-            if (newValues.new === true) {
-                newContainer = await createContainer(newValues);
-            } else {
-                newContainer = await updateContainer(newValues);
-            }
+            await deleteContainerRequest(container.id);
         } catch (err) {
             if (ResponseError.is(err)) {
-                this.snackbarColor = 'rgb(201, 17, 6)';
-                this.snackbar = `Beim Speichern des Containers ist ein Fehler aufgetreten (${err.response.status} - ${err.response.statusText})`;
+                showError('Beim Löschen des Containers ist ein Fehler aufgetreten', err);
                 return;
             }
 
             throw err;
         }
 
-        this.page.containers[index] = newContainer;
-
-        this.snackbarColor = '#66AA66';
-        this.snackbar = 'Speichern erfolgreich!';
+        showSuccess('Löschen erfolgreich!');
     }
 
-    private async deleteContainer (index: number, container: Container) {
-        if (this.page === null) return;
+    page.value.containers.splice(index, 1);
+}
 
-        if (container.new !== true) {
-            try {
-                await deleteContainer(container.id);
-            } catch (err) {
-                if (ResponseError.is(err)) {
-                    this.snackbarColor = 'rgb(201, 17, 6)';
-                    this.snackbar = `Beim Löschen des Containers ist ein Fehler aufgetreten (${err.response.status} - ${err.response.statusText})`;
-                    return;
-                }
+/**
+ * @description Fetch new cms page data
+ * @author DerZade
+ */
+async function fetchPageData () {
+    page.value = null;
+    loadingError.value = false;
+    newPage.value = false;
 
-                throw err;
-            }
+    const slug = route.path.replace(/^\/edit/i, '');
 
-            this.snackbarColor = '#66AA66';
-            this.snackbar = 'Löschen erfolgreich!';
-        }
+    try {
+        page.value = await loadPage(slug);
 
-        this.page.containers.splice(index, 1);
-    }
-
-    /**
-     * @description Fetch new cms page data
-     * @author DerZade
-     */
-    private async fetchPageData () {
-        this.page = null;
-        this.loadingError = false;
-        this.newPage = false;
-
-        const slug = this.$route.path.replace(/^\/edit/i, '');
-
-        try {
-            this.page = await loadPage(slug);
-
-            this.values = {
-                toc: this.page.toc,
-                title: this.page.title,
-                description: this.page.description,
-                priority: this.page.priority
-            };
-        } catch (err) {
-            if (ResponseError.is(err)) {
-                if (err.response.status === 404) {
-                    this.newPage = true;
-                    this.page = {
-                        slug,
-                        containers: [],
-                        ...this.values
-                    };
-                    return;
-                }
-            }
-
-            console.error(err);
-            this.loadingError = true;
-        }
-    }
-
-    private async createPage () {
-        if (this.page === null) return;
-
-        let page: Page;
-
-        try {
-            page = await createPage(this.page);
-        } catch (err) {
-            if (ResponseError.is(err)) {
-                this.snackbarColor = 'rgb(201, 17, 6)';
-                this.snackbar = `Beim Speichern des Containers ist ein Fehler aufgetreten (${err.response.status} - ${err.response.statusText})`;
-                return;
-            }
-
-            throw err;
-        }
-
-        page.containers = this.page.containers;
-
-        this.page = page;
-        this.newPage = false;
-    }
-
-    private async save () {
-        if (this.page === null) return;
-
-        if (this.newPage) {
-            try {
-                await this.createPage();
-            } catch (err) {
-                return;
-            }
-        }
-
-        const data: Partial<Pick<Page, 'toc' | 'title' | 'description' | 'priority'>> & Pick<Page, 'slug'> = {
-            slug: this.page.slug,
-            toc: (this.values.toc !== this.page.toc) ? this.values.toc : undefined,
-            title: (this.values.title !== this.page.title) ? this.values.title : undefined,
-            priority: (this.values.priority !== this.page.priority && (this.values.priority as unknown) !== '') ? this.values.priority : undefined,
-            description: (this.values.description !== this.page.description) ? this.values.description : undefined
+        values.value = {
+            toc: page.value.toc,
+            title: page.value.title,
+            description: page.value.description,
+            priority: page.value.priority
         };
-
-        try {
-            const updatedPage = await updatePage(data);
-
-            updatedPage.containers = this.page.containers;
-
-            this.page = updatedPage;
-        } catch (err) {
-            if (ResponseError.is(err)) {
-                this.snackbarColor = 'rgb(201, 17, 6)';
-                this.snackbar = `Beim Speichern der Einstellungen ist ein Fehler aufgetreten (${err.response.status} - ${err.response.statusText})`;
+    } catch (err) {
+        if (ResponseError.is(err)) {
+            if (err.response.status === 404) {
+                newPage.value = true;
+                page.value = {
+                    slug,
+                    containers: [],
+                    ...values.value
+                };
                 return;
             }
-
-            throw err;
         }
 
-        this.snackbarColor = '#66AA66';
-        this.snackbar = 'Speichern erfolgreich!';
-    }
-
-    private get saveShown (): boolean {
-        if (this.page === null) return false;
-
-        return (this.page.title !== this.values.title ||
-                this.page.toc !== this.values.toc ||
-                this.page.description !== this.values.description ||
-                (this.page.priority !== this.values.priority && this.values.priority as unknown !== '')
-        );
+        console.error(err);
+        loadingError.value = true;
     }
 }
+
+fetchPageData();
+watch(() => route.path, fetchPageData);
+
+// v-model.number yields '' for an empty input
+const priorityChanged = (current: Page) =>
+    current.priority !== values.value.priority && (values.value.priority as unknown) !== '';
+
+async function save () {
+    if (page.value === null) return;
+
+    if (newPage.value && !(await createPage())) return;
+
+    const current = page.value;
+    const data: Partial<PageSettings> & Pick<Page, 'slug'> = {
+        slug: current.slug,
+        toc: (values.value.toc !== current.toc) ? values.value.toc : undefined,
+        title: (values.value.title !== current.title) ? values.value.title : undefined,
+        priority: priorityChanged(current) ? values.value.priority : undefined,
+        description: (values.value.description !== current.description) ? values.value.description : undefined
+    };
+
+    try {
+        const updatedPage = await updatePage(data);
+
+        updatedPage.containers = current.containers;
+
+        page.value = updatedPage;
+    } catch (err) {
+        if (ResponseError.is(err)) {
+            showError('Beim Speichern der Einstellungen ist ein Fehler aufgetreten', err);
+            return;
+        }
+
+        throw err;
+    }
+
+    showSuccess('Speichern erfolgreich!');
+}
+
+const saveShown = computed((): boolean => {
+    if (page.value === null) return false;
+
+    return (page.value.title !== values.value.title ||
+            page.value.toc !== values.value.toc ||
+            page.value.description !== values.value.description ||
+            priorityChanged(page.value)
+    );
+});
 </script>
 
 <style lang="scss" scoped>
