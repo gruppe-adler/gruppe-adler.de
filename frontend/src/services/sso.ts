@@ -9,7 +9,7 @@ export interface AuthUser {
     roles: string[];
 }
 
-export async function authenticate (): Promise<AuthUser|null> {
+export async function authenticate (): Promise<AuthUser | null> {
     try {
         const res = await fetchJSON(`${API_URL}/auth/me`, {
             method: 'GET',

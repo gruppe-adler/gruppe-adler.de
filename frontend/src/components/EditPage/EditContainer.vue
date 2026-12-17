@@ -41,7 +41,7 @@
                 />
             </template>
         </Container>
-        <div class="grad-edit-container__actions">
+        <div v-if="values !== null" class="grad-edit-container__actions">
             <EditHeaderColor v-model="values.headerColor" />
             <span style="height: 1rem;"></span>
             <ActionButton v-if="saveShown" icon="save" :tooltip="values.new ? 'Container speichern' : 'Änderungen speichern'" color="#66AA66" @click="save" />
@@ -82,7 +82,7 @@ import EditHeaderColorVue from './HeaderColor.vue';
 })
 export default class EditContainerVue extends Vue {
     @Prop({ required: true }) private container!: Container;
-    private values: Container|null = null;
+    private values: Container | null = null;
     private editHeading = false;
     private deletePopup = false;
 
@@ -128,18 +128,16 @@ export default class EditContainerVue extends Vue {
 
         for (const key in this.values) {
             if (Object.prototype.hasOwnProperty.call(this.values, key)) {
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                 // @ts-ignore
                 const value = this.values[key];
 
                 if (value === undefined) continue;
 
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                 // @ts-ignore
                 if (!Object.prototype.hasOwnProperty.call(this.container, key) || !equal(this.container[key], value)) {
                     // key is not present in original container -> we assume it has to be "updated"
                     // value is not the same as it was on the original container -> it has to be updated
-                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+
                     // @ts-ignore
                     updatedValues[key] = value;
                 }

@@ -35,7 +35,7 @@
         </div>
         <div class="grad-footer__copyright">© 2021 Gruppe Adler</div>
         <a
-            v-if="$root.isLoggedIn()"
+            v-if="isLoggedIn"
             class="grad-footer__login"
             @click="logout"
         >
@@ -73,6 +73,10 @@ export default class TheFooterVue extends Vue {
     private items = footerItems;
 
     private loadingText = '';
+
+    private get isLoggedIn (): boolean {
+        return (this.$root as Vue & { isLoggedIn: () => boolean }).isLoggedIn();
+    }
 
     private async created () {
         await this.checkAuthentication();

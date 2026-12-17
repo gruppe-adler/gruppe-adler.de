@@ -9,7 +9,7 @@
         <div class="grad-container__content">
             <slot />
         </div>
-        <footer v-if="$slots.footer && $slots.footer !== ''" class="grad-container__footer">
+        <footer v-if="$slots.footer" class="grad-container__footer">
             <slot name="footer" />
         </footer>
     </section>

@@ -15,7 +15,7 @@ interface RGB {
  * @param {string} cssColor Must be a valid canvas fillStyle
  * @returns RGBA
  */
-function colorToRGBA (cssColor: string): RGB|undefined {
+function colorToRGBA (cssColor: string): RGB | undefined {
     if (canvasCtx === null) return undefined;
 
     canvasCtx.fillStyle = cssColor;
@@ -39,7 +39,7 @@ export const LIGHT_COLOR = 'rgba(255, 255, 255, 0.8)';
  * @param {number} [threshold] (default = 218)
  * @returns {undefined|string}
  */
-export function contrastColor (cssColor: string, threshold = 128): string|undefined {
+export function contrastColor (cssColor: string, threshold = 128): string | undefined {
     const rgb: RGB | undefined = colorToRGBA(cssColor);
 
     if (rgb === undefined) {

@@ -20,7 +20,6 @@
 import { Component, Vue, Prop } from 'vue-property-decorator';
 import ActionButtonVue from '@/components/ActionButton.vue';
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import ColorPickerVue from '@caohenghu/vue-colorpicker';
 
@@ -31,10 +30,10 @@ import ColorPickerVue from '@caohenghu/vue-colorpicker';
     }
 })
 export default class EditHeaderColorVue extends Vue {
-    @Prop({ required: true }) private value!: string|null;
+    @Prop({ required: true }) private value!: string | null;
 
-    private get color (): string|null { return this.value; }
-    private set color (val: string|null) { this.$emit('input', val); }
+    private get color (): string | null { return this.value; }
+    private set color (val: string | null) { this.$emit('input', val); }
 
     private pickerShown = false;
 

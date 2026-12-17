@@ -16,12 +16,10 @@ updates:
       frontend-minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # Frontend is on Vue 2 / Vue CLI 5; majors need a migration (Vue 3 / Vite)
+      # Frontend is on Vue 2.7; these majors need a Vue 3 migration
       - dependency-name: vue
         update-types: [version-update:semver-major]
       - dependency-name: vue-router
-        update-types: [version-update:semver-major]
-      - dependency-name: vue-template-compiler
         update-types: [version-update:semver-major]
       - dependency-name: vue-class-component
         update-types: [version-update:semver-major]
@@ -30,6 +28,11 @@ updates:
       - dependency-name: vue-meta
         update-types: [version-update:semver-major]
       - dependency-name: vue-gtag
+        update-types: [version-update:semver-major]
+      # @vitejs/plugin-vue2 supports Vite <= 7, vue-tsc 3.1 dropped Vue 2
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+      - dependency-name: vue-tsc
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions

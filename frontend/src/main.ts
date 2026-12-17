@@ -17,14 +17,14 @@ Vue.config.ignoredElements = ['grad-navbar'];
 new Vue({
     router,
     render: h => h(App),
-    data: (): { user: AuthUser|null } => ({
+    data: (): { user: AuthUser | null } => ({
         user: null
     }),
     methods: {
         isLoggedIn (): boolean {
             return (this.user !== null);
         },
-        setUser (user: AuthUser|null = null): void {
+        setUser (user: AuthUser | null = null): void {
             this.user = user;
         }
     }

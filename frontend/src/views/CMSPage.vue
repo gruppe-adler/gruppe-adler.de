@@ -69,24 +69,17 @@ import ResponseError from '@/services/utils/ResponseError';
 @Component({
     components: {
         TableOfContents: TableOfContentsVue,
-        ActionButtons: () => import(
-            /* webpackChunkName: "admin", webpackMode: "lazy" */
-            '@/components/ActionButtons.vue'
-        ),
-        ActionButton: () => import(
-            /* webpackChunkName: "admin", webpackMode: "lazy" */
-            '@/components/ActionButton.vue'
-        ),
+        ActionButtons: () => import('@/components/ActionButtons.vue'),
+        ActionButton: () => import('@/components/ActionButton.vue'),
         Markdown: MarkdownVue
     },
     metaInfo () {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         return this.metaInfoMethod();
     }
 })
 export default class CMSPageVue extends Vue {
-    private page: Page|null = null;
+    private page: Page | null = null;
     private loadingError = false;
     private pageNotFound = false;
 
@@ -107,7 +100,6 @@ export default class CMSPageVue extends Vue {
      * @returns {boolean} User logged in?
      */
     private get isLoggedIn (): boolean {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         return this.$root.isLoggedIn() || false;
     }
@@ -131,7 +123,6 @@ export default class CMSPageVue extends Vue {
                 }
             }
 
-            // eslint-disable-next-line no-console
             console.error(err);
             this.loadingError = true;
         }
@@ -158,7 +149,7 @@ export default class CMSPageVue extends Vue {
             });
         }
 
-        let title: string|undefined;
+        let title: string | undefined;
         if (this.page.title.length > 0) {
             title = this.page.title;
         } else if (this.page.containers.length === 1) {
