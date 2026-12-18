@@ -6,7 +6,7 @@ export default defineConfig({
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
     },
     test: {
-        include: ['tests/unit/**/*.spec.ts'],
+        include: ['test/unit/**/*.spec.ts'],
         env: { TZ: 'UTC' },
         restoreMocks: true,
         unstubGlobals: true
