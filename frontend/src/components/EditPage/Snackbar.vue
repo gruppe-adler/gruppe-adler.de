@@ -32,6 +32,7 @@ watch(message, scheduleHide);
     position: fixed;
     bottom: 2rem;
     right: 2rem;
+    z-index: 3; // above the footer, which comes later in the DOM
     display: grid;
     grid-auto-flow: column;
     align-items: center;
