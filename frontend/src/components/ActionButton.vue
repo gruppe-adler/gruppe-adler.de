@@ -1,6 +1,6 @@
 <template>
     <TooltipVue :text="tooltip">
-        <button class="grad-action-button" :style="`--color: ${color}`" @click="$emit('click', $event)">
+        <button class="grad-action-button" :style="`--color: ${color}`" :disabled="disabled" @click="$emit('click', $event)">
             <i class="material-icons">{{ icon }}</i>
         </button>
     </TooltipVue>
@@ -13,9 +13,11 @@ withDefaults(defineProps<{
     icon: string;
     color?: string;
     tooltip?: string;
+    disabled?: boolean;
 }>(), {
     color: '#d18d1f',
-    tooltip: ''
+    tooltip: '',
+    disabled: false
 });
 
 defineEmits<{ click: [event: MouseEvent] }>();
@@ -38,6 +40,12 @@ defineEmits<{ click: [event: MouseEvent] }>();
 
     &:hover {
         box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, 0.25);
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: .4;
+        box-shadow: none;
     }
 }
 </style>

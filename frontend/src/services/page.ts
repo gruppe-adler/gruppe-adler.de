@@ -87,6 +87,28 @@ export async function updateContainer (c: Partial<Container> & Pick<Container, '
     return updatedContainer;
 }
 
+/**
+ * Stores the order of the given containers, by setting the index of each container to its position.
+ * All of them are checked, because existing pages have duplicate indices.
+ * The array may be reordered while this is running.
+ * @returns {boolean} whether anything had to be stored, containers which do not exist yet only change locally
+ */
+export async function saveContainerOrder (containers: Container[]): Promise<boolean> {
+    let stored = false;
+
+    while (true) {
+        const index = containers.findIndex((c, i) => c.index !== i);
+        if (index === -1) return stored;
+
+        const container = containers[index];
+        if (container.new !== true) {
+            await updateContainer({ id: container.id, index });
+            stored = true;
+        }
+        container.index = index;
+    }
+}
+
 export async function updatePage (p: Partial<Page> & Pick<Page, 'slug'>): Promise<Page> {
     const { slug, ...data } = p;
 

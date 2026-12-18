@@ -27,8 +27,11 @@
             :key="c.id"
             :id="`grad-container-${c.id}`"
             :container="c"
-            @save="saveContainer(i, $event)"
-            @delete="deleteContainer(i, $event)"
+            :first="i === 0"
+            :last="i === page.containers.length - 1"
+            @save="saveContainer"
+            @delete="deleteContainer"
+            @move="moveContainer(i, $event)"
         />
         <Snackbar v-model="snackbar" :color="snackbarColor" />
     </Content>
@@ -49,7 +52,7 @@ import ActionButton from '@/components/ActionButton.vue';
 import EditContainer from '@/components/EditPage/EditContainer.vue';
 import Snackbar from '@/components/EditPage/Snackbar.vue';
 
-import { type Page, type Container, loadPage, updatePage, createContainer, updateContainer, createPage as createPageRequest, deleteContainer as deleteContainerRequest } from '@/services/page';
+import { type Page, type Container, loadPage, updatePage, createContainer, updateContainer, saveContainerOrder, createPage as createPageRequest, deleteContainer as deleteContainerRequest } from '@/services/page';
 import ResponseError from '@/services/utils/ResponseError';
 
 type PageSettings = Pick<Page, 'toc' | 'title' | 'description' | 'priority'>;
@@ -142,7 +145,48 @@ async function createPage (): Promise<boolean> {
     return true;
 }
 
-async function saveContainer (index: number, newValues: Partial<Container> & Pick<Container, 'id'>) {
+let savingOrder = false;
+
+async function moveContainer (index: number, offset: -1 | 1) {
+    if (page.value === null) return;
+    const containers = page.value.containers;
+
+    const target = index + offset;
+    if (target < 0 || target >= containers.length) return;
+
+    const el = document.getElementById(`grad-container-${containers[index].id}`);
+    const focused = document.activeElement as HTMLElement | null;
+    const top = el?.getBoundingClientRect().top ?? 0;
+
+    containers.splice(target, 0, ...containers.splice(index, 1));
+
+    // keep the container in place on the screen, so it can be moved further without chasing the button
+    await nextTick();
+    if (el) window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: 'instant' });
+    focused?.focus({ preventScroll: true });
+
+    // a running save also picks up this change
+    if (savingOrder) return;
+    savingOrder = true;
+
+    try {
+        if (await saveContainerOrder(containers)) showSuccess('Reihenfolge gespeichert!');
+    } catch (err) {
+        // go back to the order which is actually stored
+        containers.sort((a, b) => a.index - b.index);
+
+        if (ResponseError.is(err)) {
+            showError('Beim Speichern der Reihenfolge ist ein Fehler aufgetreten', err);
+            return;
+        }
+
+        throw err;
+    } finally {
+        savingOrder = false;
+    }
+}
+
+async function saveContainer (newValues: Partial<Container> & Pick<Container, 'id'>) {
     if (page.value === null) return;
 
     // this a new page so we have to create the page first
@@ -165,12 +209,14 @@ async function saveContainer (index: number, newValues: Partial<Container> & Pic
         throw err;
     }
 
-    page.value.containers[index] = newContainer;
+    // look up the position now, the container could have been moved while saving
+    const index = page.value.containers.findIndex(c => c.id === newValues.id);
+    if (index > -1) page.value.containers[index] = newContainer;
 
     showSuccess('Speichern erfolgreich!');
 }
 
-async function deleteContainer (index: number, container: Container) {
+async function deleteContainer (container: Container) {
     if (page.value === null) return;
 
     if (container.new !== true) {
@@ -188,7 +234,9 @@ async function deleteContainer (index: number, container: Container) {
         showSuccess('Löschen erfolgreich!');
     }
 
-    page.value.containers.splice(index, 1);
+    // look up the position now, the container could have been moved while deleting
+    const index = page.value.containers.findIndex(c => c.id === container.id);
+    if (index > -1) page.value.containers.splice(index, 1);
 }
 
 /**
