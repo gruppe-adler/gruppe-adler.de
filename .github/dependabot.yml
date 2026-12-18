@@ -4,6 +4,9 @@ updates:
     directory: /api
     schedule:
       interval: weekly
+      day: wednesday
+      time: "06:00"
+      timezone: Europe/Berlin
     assignees: [TheWillard]
     groups:
       api-minor-and-patch:
@@ -13,6 +16,9 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+      day: wednesday
+      time: "06:00"
+      timezone: Europe/Berlin
     assignees: [TheWillard]
     groups:
       frontend-minor-and-patch:
@@ -41,6 +47,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
+      time: "06:00"
+      timezone: Europe/Berlin
     assignees: [TheWillard]
     groups:
       github-actions:
@@ -50,6 +59,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
+      time: "06:00"
+      timezone: Europe/Berlin
     assignees: [TheWillard]
     ignore:
       # Node.js majors are bumped manually to the current LTS (keep .nvmrc in sync)
