@@ -10,6 +10,11 @@ export const wrapAsync = (fn: AsyncRequestHandler): RequestHandler => (req: Requ
     fn(req, res, next).catch(next);
 };
 
+/** Errors of express middlewares for invalid requests, e.g. body-parser for a body which is too large */
+function isClientError (err: unknown): err is Error & { status: number } {
+    return err instanceof Error && 'expose' in err && err.expose === true && 'status' in err && typeof err.status === 'number';
+}
+
 export const globalErrorHandler = (err: unknown, req: Request, res: Response, next: NextFunction): void => {
     if (res.headersSent) {
         next(err);
@@ -22,6 +27,8 @@ export const globalErrorHandler = (err: unknown, req: Request, res: Response, ne
     if (err instanceof ResponseError) {
         status = err.status;
         msg = err.message;
+    } else if (isClientError(err)) {
+        status = err.status;
     } else {
         console.error(err);
     }

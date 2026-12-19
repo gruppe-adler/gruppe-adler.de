@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import { SitemapStream, streamToPromise } from 'sitemap';
 import { createGzip } from 'zlib';
 import { Page } from '../models/index.js';
+import { GALLERY_PATH } from './appPages.js';
 
 let cachedSitemap: Buffer;
 
@@ -37,6 +38,8 @@ async function generateSitemap (): Promise<Buffer> {
 
         smStream.write({ url: slug, priority, lastmod: lastMod.toISOString() });
     }
+
+    smStream.write({ url: GALLERY_PATH, priority: 0.5, changefreq: 'weekly' });
 
     // add home page
     smStream.write({ url: '/', priority: 1, changefreq: 'weekly' });

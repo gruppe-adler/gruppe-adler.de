@@ -2,6 +2,8 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import LoaderVue from '@/components/Loader.vue';
 import CMSPageVue from '@/views/CMSPage.vue';
 import HomeVue from '@/views/Home.vue';
+import { requireLogin } from './requireLogin';
+import { GALLERY_PATH } from '@/services/gallery';
 
 const redirects: { [from: string]: string } = {
     '/': '/home',
@@ -21,7 +23,7 @@ const externalRedirect = (path: string, url: string): RouteRecordRaw => ({
     }
 });
 
-// CMS and home pages are bundled with the app, only the editor is loaded on demand
+// CMS and home pages are bundled with the app, the editor and the gallery are loaded on demand
 const routes: RouteRecordRaw[] = [
     {
         path: '/:pathMatch(.*)*',
@@ -29,11 +31,21 @@ const routes: RouteRecordRaw[] = [
     },
     {
         path: '/edit/:pathMatch(.*)*',
-        component: () => import('@/views/EditPage.vue')
+        component: () => import('@/views/EditPage.vue'),
+        beforeEnter: requireLogin
     },
     {
         path: '/home',
         component: HomeVue
+    },
+    {
+        path: GALLERY_PATH,
+        component: () => import('@/views/Gallery.vue')
+    },
+    {
+        path: `/edit${GALLERY_PATH}`,
+        component: () => import('@/views/EditGallery.vue'),
+        beforeEnter: requireLogin
     },
     externalRedirect('/forum', 'https://forum.gruppe-adler.de'),
     externalRedirect('/wiki', 'https://wiki.gruppe-adler.de/')

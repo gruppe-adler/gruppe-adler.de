@@ -119,6 +119,7 @@ authRouter.get('/callback', wrapAsync(async (req, res) => {
                 : typeof claims.preferred_username === 'string'
                     ? claims.preferred_username
                     : undefined,
+        username: typeof claims.preferred_username === 'string' ? claims.preferred_username : undefined,
         picture: typeof claims.picture === 'string' ? claims.picture : undefined,
         roles
     };

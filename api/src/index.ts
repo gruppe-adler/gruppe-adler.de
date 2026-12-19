@@ -17,6 +17,7 @@ import { getSitemap } from './utils/sitemap.js';
 import { wrapAsync } from './utils/express.js';
 import { Page } from './models/index.js';
 import { requireEnv } from './utils/env.js';
+import { APP_PAGES } from './utils/appPages.js';
 import { getCacheControl } from './utils/cacheControl.js';
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the CommonJS global
@@ -69,6 +70,8 @@ app.use(compression());
 // api
 app.use('/api/v1', v1Router);
 
+// file names are random and files never change
+app.use('/uploads/gallery', express.static(join(__dirname, '../data/uploads/gallery'), { maxAge: '1y', immutable: true }));
 app.use('/uploads', express.static(join(__dirname, '../data/uploads')));
 
 app.get('/sitemap.xml', wrapAsync(async (req, res) => {
@@ -100,10 +103,7 @@ if (existsSync(frontendDir)) {
     const cachePages = async (): Promise<void> => {
         const newPages = await Page.findAll({ attributes: ['slug'] }) as Array<Pick<Page, 'slug'>>;
 
-        const slugs = newPages.map(p => p.slug);
-        slugs.push('/home');
-
-        pages = slugs;
+        pages = [...newPages.map(p => p.slug), ...APP_PAGES];
     };
 
     Page.addHook('afterCreate', cachePages);

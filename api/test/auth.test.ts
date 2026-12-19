@@ -99,7 +99,7 @@ describe('auth', () => {
             await agent.get('/api/v1/auth/callback?code=abc').expect(302).expect('Location', 'https://gruppe-adler.de/');
 
             const me = await agent.get('/api/v1/auth/me').expect(200);
-            expect(me.body.user).toMatchObject({ name: 'adler', roles: ['homepage-editor'] });
+            expect(me.body.user).toMatchObject({ name: 'adler', username: 'adler', roles: ['homepage-editor'] });
         });
 
         it('never redirects to a foreign returnTo', async () => {

@@ -48,7 +48,7 @@
         <a
             v-else
             class="grad-footer__login"
-            @click="login"
+            @click="login()"
         >
             LOGIN
         </a>

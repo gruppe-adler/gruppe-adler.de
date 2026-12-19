@@ -11,6 +11,7 @@ declare module 'express-session' {
         user?: {
             sub: string
             name?: string
+            username?: string
             picture?: string
             roles: string[]
         }
