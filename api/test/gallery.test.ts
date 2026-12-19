@@ -97,6 +97,20 @@ describe('POST /image', () => {
         expect(storedFiles()).toEqual([]);
     });
 
+    it('can only decode the allowed formats', async () => {
+        const pixel = sharp({ create: { width: 1, height: 1, channels: 3, background: 'red' } });
+
+        for (const format of ['jpeg', 'png', 'webp'] as const) {
+            // eslint-disable-next-line no-await-in-loop -- only three tiny images
+            expect(await sharp(await pixel.clone().toFormat(format).toBuffer()).metadata()).toMatchObject({ format });
+        }
+        for (const format of ['gif', 'tiff', 'avif'] as const) {
+            // eslint-disable-next-line no-await-in-loop -- see above
+            await expect(sharp(await pixel.clone().toFormat(format).toBuffer()).metadata()).rejects.toThrow();
+        }
+        await expect(sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"></svg>')).metadata()).rejects.toThrow();
+    });
+
     it('is 413 for a file which is too large', async () => {
         const agent = await loggedInAgent();
 
@@ -287,7 +301,8 @@ describe('existing items', () => {
         await agent.put(`${URL_BASE}/999`).send({ size: 'full' }).expect(404);
     });
 
-    it('DELETE removes the item and its files', async () => {
+    it('DELETE removes the item and its files and logs who did it', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
         const agent = await loggedInAgent();
         const { body: keep } = await agent.post(`${URL_BASE}/image`).type('image/jpeg').send(await testImage(50, 50)).expect(201);
         const { body: item } = await agent.post(`${URL_BASE}/image`).type('image/jpeg').send(await testImage(50, 50)).expect(201);
@@ -295,6 +310,7 @@ describe('existing items', () => {
         await agent.delete(`${URL_BASE}/${item.id as number}`).expect(200);
 
         expect((await GalleryItem.findAll()).map(i => i.id)).toEqual([keep.id]);
+        expect(log).toHaveBeenCalledExactlyOnceWith('Gallery item deleted', JSON.stringify({ id: item.id, title: '', youtubeId: null, sub: 'test-user', username: 'testuser' }));
         expect(storedFiles()).toHaveLength(3);
         await agent.delete(`${URL_BASE}/${item.id as number}`).expect(404);
     });
