@@ -33,13 +33,15 @@ export async function authenticate (): Promise<AuthUser | null> {
     }
 }
 
-export function login (): void {
+function currentPath (): string {
+    return `${window.location.pathname}${window.location.search}${window.location.hash}`;
+}
+
+/** @param returnTo path to come back to after the login */
+export function login (returnTo: string = currentPath()): void {
     const url = new URL(`${API_URL}/auth/login`, window.location.origin);
 
-    url.searchParams.set(
-        'returnTo',
-        `${window.location.pathname}${window.location.search}${window.location.hash}`
-    );
+    url.searchParams.set('returnTo', returnTo);
 
     window.location.assign(url.href);
 }

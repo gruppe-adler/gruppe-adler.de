@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import { Sequelize } from 'sequelize-typescript';
-import { Container, Page } from './models/index.js';
+import { Container, GalleryItem, Page } from './models/index.js';
 
 const sequelize = new Sequelize({
     dialect: 'sqlite',
@@ -10,7 +10,7 @@ const sequelize = new Sequelize({
     logging: false
 });
 
-sequelize.addModels([Container, Page]);
+sequelize.addModels([Container, GalleryItem, Page]);
 void sequelize.sync();
 
 export default sequelize;

@@ -5,12 +5,14 @@ import bodyParser from 'body-parser';
 import type { SessionData } from 'express-session';
 import pageRouter from '../../src/v1/routes/page.router.js';
 import containerRouter from '../../src/v1/routes/container.router.js';
+import galleryRouter from '../../src/v1/routes/gallery.router.js';
 import authRouter from '../../src/v1/routes/auth.router.js';
 import { globalErrorHandler } from '../../src/utils/express.js';
 
 export const TEST_USER: NonNullable<SessionData['user']> = {
     sub: 'test-user',
     name: 'Test User',
+    username: 'testuser',
     roles: ['homepage-editor']
 };
 
@@ -32,6 +34,7 @@ export function createTestApp (): Express {
 
     app.use('/api/v1/page', pageRouter);
     app.use('/api/v1/container', containerRouter);
+    app.use('/api/v1/gallery', galleryRouter);
     app.use('/api/v1/auth', authRouter);
     app.use(globalErrorHandler);
 
