@@ -7,7 +7,7 @@ export default [
         ignores: ['dist/']
     },
     ...neostandard({ ts: true, semi: true, filesTs: ['**/*.vue'] }),
-    ...pluginVue.configs['flat/vue2-essential'],
+    ...pluginVue.configs['flat/essential'],
     {
         files: ['**/*.vue'],
         languageOptions: {

@@ -1,15 +1,13 @@
 <template>
     <Content>
-        <template>
-            <section class="grad-blog__intro">
-                Wir sind eine deutsche Arma Community und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.
-                <router-link to="/ueber-uns">
-                    <span class="material-icons" aria-hidden="true">arrow_forward</span>
-                    <span>Mehr lesen</span>
-                </router-link>
-            </section>
-            <Events />
-        </template>
+        <section class="grad-blog__intro">
+            Wir sind eine deutsche Arma Community und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.
+            <router-link to="/ueber-uns">
+                <span class="material-icons" aria-hidden="true">arrow_forward</span>
+                <span>Mehr lesen</span>
+            </router-link>
+        </section>
+        <Events />
         <template v-slot:right>
             <div class="grad-blog__social-media">
                 <a
@@ -28,25 +26,17 @@
         </template>
     </Content>
 </template>
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+<script setup lang="ts">
+import { useHead } from '@unhead/vue';
 import footerItems from '@/assets/footerItems';
-import EventsVue from '@/components/Home/Events.vue';
+import Events from '@/components/Home/Events.vue';
 
-@Component({
-    components: {
-        Events: EventsVue
-    },
-    metaInfo: {
-        title: 'Gruppe Adler: Deutscher Arma COOP & TvT Clan',
-        meta: [
-            { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.' }
-        ]
-    }
-})
-export default class HomeVue extends Vue {
-    private footerItems = footerItems;
-}
+useHead({
+    title: 'Gruppe Adler: Deutscher Arma COOP & TvT Clan',
+    meta: [
+        { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.' }
+    ]
+});
 </script>
 
 <style lang="scss" scoped>

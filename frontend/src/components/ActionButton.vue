@@ -1,26 +1,24 @@
 <template>
-    <Tooltip :text="tooltip">
+    <TooltipVue :text="tooltip">
         <button class="grad-action-button" :style="`--color: ${color}`" @click="$emit('click', $event)">
             <i class="material-icons">{{ icon }}</i>
         </button>
-    </Tooltip>
+    </TooltipVue>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
-
+<script setup lang="ts">
 import TooltipVue from '@/components/Tooltip.vue';
 
-@Component({
-    components: {
-        Tooltip: TooltipVue
-    }
-})
-export default class ActionButtonVue extends Vue {
-    @Prop({ required: true }) private icon!: string;
-    @Prop({ default: '#d18d1f' }) private color!: string;
-    @Prop({ default: '' }) private tooltip!: string;
-}
+withDefaults(defineProps<{
+    icon: string;
+    color?: string;
+    tooltip?: string;
+}>(), {
+    color: '#d18d1f',
+    tooltip: ''
+});
+
+defineEmits<{ click: [event: MouseEvent] }>();
 </script>
 
 <style lang="scss" scoped>

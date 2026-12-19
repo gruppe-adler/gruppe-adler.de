@@ -21,39 +21,28 @@
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
+<script setup lang="ts">
+import { useTemplateRef } from 'vue';
 
-@Component
-export default class EditableImageVue extends Vue {
-    @Prop({ required: true }) private value!: string | null;
-    @Prop({ default: '', type: String }) private placeholderStyle!: string;
+const img = defineModel<string | null>({ required: true });
+withDefaults(defineProps<{ placeholderStyle?: string }>(), { placeholderStyle: '' });
 
-    private get img (): string | null { return this.value; }
-    private set img (val: string | null) { this.$emit('input', val); }
+const fileInput = useTemplateRef<HTMLInputElement>('file_input');
 
-    private onClick () {
-        const uploadInput = this.$refs.file_input as HTMLInputElement;
-        uploadInput.click();
-    }
+function onClick () {
+    fileInput.value?.click();
+}
 
-    private onInput () {
-        const uploadInput = this.$refs.file_input as HTMLInputElement;
-        if (!uploadInput.files) return;
+function onInput () {
+    const file = fileInput.value?.files?.[0];
+    if (!file) return;
 
-        const file = uploadInput.files[0];
-        if (!file) return;
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
 
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-
-        reader.onload = (e: ProgressEvent) => {
-            if (e.target === null) return;
-
-            // @ts-ignore
-            this.img = e.target.result;
-        };
-    }
+    reader.onload = () => {
+        if (typeof reader.result === 'string') img.value = reader.result;
+    };
 }
 </script>
 

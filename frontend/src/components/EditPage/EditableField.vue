@@ -8,16 +8,8 @@
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
-
-@Component
-export default class EditableFieldVue extends Vue {
-    @Prop({ default: false, type: Boolean }) private value!: boolean;
-
-    private get editMode (): boolean { return this.value; }
-    private set editMode (val: boolean) { this.$emit('input', val); }
-}
+<script setup lang="ts">
+const editMode = defineModel<boolean>({ default: false });
 </script>
 
 <style lang="scss" scoped>

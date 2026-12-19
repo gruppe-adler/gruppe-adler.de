@@ -3,7 +3,7 @@
         <span class="grad-footer__desc">Gruppe Adler auf</span>
         <div>
             <a
-                v-for="item in items"
+                v-for="item in footerItems"
                 :href="item.url"
                 :key="item.url"
                 class="grad-footer__link"
@@ -21,14 +21,12 @@
             <router-link
                 class="grad-footer__link"
                 to="/datenschutzerklaerung"
-                tag="a"
             >
                 DATENSCHUTZERKLÄRUNG
             </router-link>
             <router-link
                 class="grad-footer__link"
                 to="/impressum"
-                tag="a"
             >
                 IMPRESSUM
             </router-link>
@@ -57,68 +55,51 @@
     </footer>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue';
 
 import {
     authenticate,
-    login as startLogin,
+    login,
     logout as startLogout
 } from '@/services/sso';
+import { user, isLoggedIn } from '@/services/user';
 
 import footerItems from '@/assets/footerItems';
 
-@Component
-export default class TheFooterVue extends Vue {
-    private items = footerItems;
+const loadingText = ref('');
+let loadingInterval: number | undefined;
 
-    private loadingText = '';
-
-    private get isLoggedIn (): boolean {
-        return (this.$root as Vue & { isLoggedIn: () => boolean }).isLoggedIn();
-    }
-
-    private async created () {
-        await this.checkAuthentication();
-    }
-
-    private async checkAuthentication () {
-        const int = window.setInterval(this.loadingIndicator, 100);
-
-        try {
-            const user = await authenticate();
-
-            if (user) {
-                this.$root.$data.user = user;
-            } else {
-                this.$root.$data.user = null;
-            }
-        } catch (err) {
-            console.error(err);
-            this.$root.$data.user = null;
-        } finally {
-            window.clearInterval(int);
-            this.loadingText = '';
-        }
-    }
-
-    private login () {
-        startLogin();
-    }
-
-    private logout () {
-        this.$root.$data.user = null;
-        startLogout();
-    }
-
-    private loadingIndicator () {
-        if (this.loadingText.length < 5) {
-            this.loadingText = `${this.loadingText}.`;
-        } else {
-            this.loadingText = '.';
-        }
+function loadingIndicator () {
+    if (loadingText.value.length < 5) {
+        loadingText.value = `${loadingText.value}.`;
+    } else {
+        loadingText.value = '.';
     }
 }
+
+async function checkAuthentication () {
+    loadingInterval = window.setInterval(loadingIndicator, 100);
+
+    try {
+        user.value = await authenticate();
+    } catch (err) {
+        console.error(err);
+        user.value = null;
+    } finally {
+        window.clearInterval(loadingInterval);
+        loadingText.value = '';
+    }
+}
+
+function logout () {
+    user.value = null;
+    startLogout();
+}
+
+onBeforeUnmount(() => window.clearInterval(loadingInterval));
+
+checkAuthentication();
 </script>
 
 <style lang="scss">

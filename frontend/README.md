@@ -26,4 +26,4 @@ npm test
 ```
 
 ### Customize configuration
-Built with [Vite](https://vite.dev/config/) and [@vitejs/plugin-vue2](https://github.com/vitejs/vite-plugin-vue2) (Vue 2.7), see `vite.config.ts`.
+Built with [Vite](https://vite.dev/config/) and [@vitejs/plugin-vue](https://github.com/vitejs/vite-plugin-vue) (Vue 3), see `vite.config.ts`.

@@ -1,37 +1,30 @@
 <template>
-    <div v-if="value.length > 0" class="grad-snackbar">
-        <span>{{ value }}</span>
-        <i class="material-icons" @click="$emit('input', '')" style="cursor: pointer;">close</i>
+    <div v-if="message.length > 0" class="grad-snackbar" :style="{ '--grad-snackbar-color': color }">
+        <span>{{ message }}</span>
+        <i class="material-icons" @click="message = ''" style="cursor: pointer;">close</i>
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Watch, Prop } from 'vue-property-decorator';
+<script setup lang="ts">
+import { onMounted, watch } from 'vue';
 
-@Component
-export default class SnackbarVue extends Vue {
-    @Prop({ default: 'gespeichert', type: String }) private value!: string;
-    @Prop({ default: 5000, type: Number }) private duration!: number;
-    @Prop({ default: '', type: String }) private color!: string;
+const message = defineModel<string>({ default: 'gespeichert' });
+const props = withDefaults(defineProps<{
+    duration?: number;
+    color?: string;
+}>(), {
+    duration: 5000,
+    color: ''
+});
 
-    private mounted () {
-        this.onValueChanged();
-    }
+function scheduleHide () {
+    if (message.value.length === 0) return;
 
-    @Watch('value')
-    private onValueChanged () {
-        if (this.value.length === 0) return;
-
-        window.setTimeout(() => this.$emit('input', ''), this.duration);
-    }
-
-    private updated () {
-        if (!this.$el) return;
-        if (!(this.$el as HTMLElement).style) return;
-
-        (this.$el as HTMLElement).style.setProperty('--grad-snackbar-color', this.color);
-    }
+    window.setTimeout(() => { message.value = ''; }, props.duration);
 }
+
+onMounted(scheduleHide);
+watch(message, scheduleHide);
 </script>
 
 <style lang="scss" scoped>
@@ -39,6 +32,7 @@ export default class SnackbarVue extends Vue {
     position: fixed;
     bottom: 2rem;
     right: 2rem;
+    z-index: 3; // above the footer, which comes later in the DOM
     display: grid;
     grid-auto-flow: column;
     align-items: center;

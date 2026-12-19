@@ -22,9 +22,7 @@
         <template v-slot:image>
             <slot name="image" />
         </template>
-        <template>
-            <slot />
-        </template>
+        <slot />
         <template v-slot:footer>
             <slot name="footer" />
         </template>
@@ -32,13 +30,6 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
-
-@Component
-export default class BlogEntry extends Vue {
-    @Prop() private headerColor?: string;
-}
-
 const DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 export function parseDate (date: Date): string {
     const addZero = (num: number): string => {
@@ -47,6 +38,10 @@ export function parseDate (date: Date): string {
 
     return `${DAYS[date.getDay()]}, ${addZero(date.getDate())}.${addZero(date.getMonth() + 1)}.${date.getFullYear()}`;
 }
+</script>
+
+<script setup lang="ts">
+defineProps<{ headerColor?: string }>();
 </script>
 
 <style lang="scss">

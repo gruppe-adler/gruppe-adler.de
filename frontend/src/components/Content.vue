@@ -1,4 +1,4 @@
-<template functional>
+<template>
     <div class="grad-content">
         <aside v-if="$slots.left" class="grad-content__left">
             <slot name="left" />
@@ -11,13 +11,6 @@
         </aside>
     </div>
 </template>
-
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
-
-@Component
-export default class ContentVue extends Vue {}
-</script>
 
 <style lang="scss" scoped>
 @import "@/assets/color-macros.scss";

@@ -1,11 +1,11 @@
 <template>
     <div class="grad-header-color">
         <ActionButton v-if="color === null" icon="colorize" tooltip="Kopfzeilen-Farbe ändern" color="#C4C4C4" @click="pickerShown = true" />
-        <ActionButton v-else icon="colorize" tooltip="Kopfzeilen-Farbe entfernen" color="#C4C4C4" @click="$emit('input', null)" />
+        <ActionButton v-else icon="colorize" tooltip="Kopfzeilen-Farbe entfernen" color="#C4C4C4" @click="color = null" />
         <div class="grad-header-color__mask" v-if="pickerShown" @click="pickerShown=false"></div>
         <ColorPicker
             class="grad-header-color__color-picker"
-            @click.stop="true;"
+            @click.stop
             v-if="pickerShown"
             theme="dark"
             :color="color || '#D18d1f'"
@@ -16,32 +16,20 @@
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
-import ActionButtonVue from '@/components/ActionButton.vue';
+<script setup lang="ts">
+import { ref } from 'vue';
+import { ColorPicker } from 'vue-color-kit';
+import 'vue-color-kit/dist/vue-color-kit.css';
+import ActionButton from '@/components/ActionButton.vue';
 
-// @ts-ignore
-import ColorPickerVue from '@caohenghu/vue-colorpicker';
+const color = defineModel<string | null>({ required: true });
 
-@Component({
-    components: {
-        ActionButton: ActionButtonVue,
-        ColorPicker: ColorPickerVue
-    }
-})
-export default class EditHeaderColorVue extends Vue {
-    @Prop({ required: true }) private value!: string | null;
+const pickerShown = ref(false);
 
-    private get color (): string | null { return this.value; }
-    private set color (val: string | null) { this.$emit('input', val); }
+function changeColor ({ rgba }: { rgba: { r: number; g: number; b: number; a: number } }) {
+    const { r, g, b, a } = rgba;
 
-    private pickerShown = false;
-
-    private changeColor ({ rgba }: { rgba: { r: number; g: number; b: number; a: number } }) {
-        const { r, g, b, a } = rgba;
-
-        this.color = `rgba(${r},${g},${b},${a})`;
-    }
+    color.value = `rgba(${r},${g},${b},${a})`;
 }
 </script>
 

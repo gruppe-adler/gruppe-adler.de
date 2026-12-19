@@ -5,27 +5,23 @@
                 <div class="grad-loader__progress"></div>
                 <span></span>
             </template>
-            <template>
-                <div style="height: 19rem;"></div>
-            </template>
+            <div style="height: 19rem;"></div>
         </Container>
         <div v-if="!timeoutDone" style="height: 19rem;"></div>
         <div class="grad-loader__mask"></div>
     </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
 
-@Component
-export default class LoaderVue extends Vue {
-    private timeoutDone = false;
-    private mounted () {
-        // show loader only after 300ms to prevent "flashing" of
-        // the loader for normal (< 300ms) loading times
-        window.setTimeout(() => { this.timeoutDone = true; }, 300);
-    }
-}
+const timeoutDone = ref(false);
+
+onMounted(() => {
+    // show loader only after 300ms to prevent "flashing" of
+    // the loader for normal (< 300ms) loading times
+    window.setTimeout(() => { timeoutDone.value = true; }, 300);
+});
 </script>
 
 <style lang="scss">

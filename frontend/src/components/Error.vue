@@ -9,12 +9,8 @@
     </section>
 </template>
 
-<script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
-@Component
-export default class ErrorVue extends Vue {
-    @Prop({ type: String, default: undefined }) private type?: string;
-}
+<script setup lang="ts">
+defineProps<{ type?: string }>();
 </script>
 
 <style lang="scss" scoped>
