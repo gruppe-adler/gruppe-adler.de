@@ -6,7 +6,8 @@ import {
     Default,
     PrimaryKey,
     AutoIncrement,
-    AllowNull
+    AllowNull,
+    Unique
 } from 'sequelize-typescript';
 
 export const GALLERY_SIZES = ['full', 'half', 'third'] as const;
@@ -52,5 +53,18 @@ export default class GalleryItem extends Model {
     @Column(DataType.TEXT)
     public size: GallerySize;
 
+    /** Where an item added by a program comes from, e.g. 'discord:<attachment id>'. Prevents adding it twice. */
+    @Default(null)
+    @AllowNull
+    @Unique('gallery_items_source')
+    @Column(DataType.TEXT)
+    public source: string | null;
+
     declare public createdAt: Date;
+
+    /** The source is internal, so it is not part of any response */
+    toJSON (): object {
+        const { source, ...item } = super.toJSON<GalleryItem>();
+        return item;
+    }
 }

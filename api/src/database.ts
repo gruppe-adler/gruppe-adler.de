@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
-import { Sequelize } from 'sequelize-typescript';
+import { DataType, Sequelize } from 'sequelize-typescript';
 import { Container, GalleryItem, Page } from './models/index.js';
 
 const sequelize = new Sequelize({
@@ -11,6 +11,21 @@ const sequelize = new Sequelize({
 });
 
 sequelize.addModels([Container, GalleryItem, Page]);
-void sequelize.sync();
+
+/** sync() only creates missing tables, so columns added to an existing table later have to be added here */
+export async function setupDatabase (): Promise<void> {
+    const queryInterface = sequelize.getQueryInterface();
+    const table = GalleryItem.getTableName();
+
+    if (await queryInterface.tableExists(table) && !('source' in await queryInterface.describeTable(table))) {
+        await queryInterface.addColumn(table, 'source', { type: DataType.TEXT, allowNull: true });
+        // SQLite can't add a unique column, but it can add a unique index
+        await queryInterface.addIndex(table, ['source'], { unique: true, name: 'gallery_items_source' });
+    }
+
+    await sequelize.sync();
+}
+
+void setupDatabase();
 
 export default sequelize;
