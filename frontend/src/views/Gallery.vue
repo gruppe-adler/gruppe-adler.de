@@ -9,9 +9,17 @@
         <Loader v-else-if="items === null" />
         <Container v-else-if="items.length === 0">Hier gibt es noch keine Bilder.</Container>
         <GalleryGrid v-else>
-            <GalleryTile v-for="item in items" :key="item.id" :item="item" @open="openItem = item" />
+            <GalleryTile v-for="(item, i) in items" :key="item.id" :item="item" @open="openIndex = i" />
         </GalleryGrid>
-        <GalleryLightbox v-if="openItem !== null" :item="openItem" @close="openItem = null" />
+        <GalleryLightbox
+            v-if="items !== null && openIndex !== null"
+            :item="items[openIndex]"
+            :has-previous="openIndex > 0"
+            :has-next="openIndex < items.length - 1"
+            @previous="openIndex--"
+            @next="openIndex++"
+            @close="openIndex = null"
+        />
     </Content>
 </template>
 
@@ -32,7 +40,7 @@ const ActionButton = defineAsyncComponent(() => import('@/components/ActionButto
 
 const items = ref<GalleryItem[] | null>(null);
 const loadingError = ref(false);
-const openItem = ref<GalleryItem | null>(null);
+const openIndex = ref<number | null>(null);
 
 loadGallery().then(
     result => { items.value = result; },
