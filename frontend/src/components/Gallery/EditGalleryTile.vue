@@ -14,8 +14,8 @@
                 </Tooltip>
             </div>
             <div class="grad-edit-gallery-tile__buttons">
-                <Tooltip :text="popup === 'text' ? '' : (item.title || 'Titel und Autor')">
-                    <button :class="{ open: popup === 'text' }" aria-label="Titel und Autor bearbeiten" @click="toggleText">
+                <Tooltip :text="popup === 'text' ? '' : (item.title || 'Titel, Autor und Jahr')">
+                    <button :class="{ open: popup === 'text' }" aria-label="Titel, Autor und Jahr bearbeiten" @click="toggleText">
                         <i class="material-icons" aria-hidden="true">text_fields</i>
                     </button>
                 </Tooltip>
@@ -33,6 +33,7 @@
             <form v-if="popup === 'text'" class="grad-edit-gallery-tile__popup" @submit.prevent="saveText" @keydown.esc="popup = null">
                 <input ref="title_input" v-model="title" type="text" maxlength="200" placeholder="Titel" aria-label="Titel" />
                 <input v-model="author" type="text" maxlength="200" placeholder="Autor" aria-label="Autor" />
+                <input v-model="year" type="number" min="2001" :max="new Date().getFullYear()" placeholder="Jahr (leer: ohne Datum)" aria-label="Jahr, leer lassen für ohne Datum" />
                 <button type="submit">Speichern</button>
             </form>
             <div v-else-if="popup === 'delete'" class="grad-edit-gallery-tile__popup">
@@ -47,7 +48,7 @@
 import { nextTick, ref, useTemplateRef } from 'vue';
 import GalleryTile from './GalleryTile.vue';
 import Tooltip from '@/components/Tooltip.vue';
-import { type GalleryItem, type GallerySize, sourceUrl } from '@/services/gallery';
+import { type GalleryItem, type GalleryItemUpdate, type GallerySize, sourceUrl, yearOf } from '@/services/gallery';
 
 const SIZES: Array<{ size: GallerySize; name: string; icon: string }> = [
     { size: 'full', name: 'Volle Größe', icon: 'photo_size_select_actual' },
@@ -57,13 +58,14 @@ const SIZES: Array<{ size: GallerySize; name: string; icon: string }> = [
 
 const props = defineProps<{ item: GalleryItem }>();
 const emit = defineEmits<{
-    update: [values: Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>>];
+    update: [values: GalleryItemUpdate];
     delete: [];
 }>();
 
 const popup = ref<'text' | 'delete' | null>(null);
 const title = ref('');
 const author = ref('');
+const year = ref<number | ''>(''); // an empty number input is ''
 const titleInput = useTemplateRef<HTMLInputElement>('title_input');
 
 async function toggleText () {
@@ -74,6 +76,7 @@ async function toggleText () {
 
     title.value = props.item.title;
     author.value = props.item.author;
+    year.value = yearOf(props.item) ?? '';
     popup.value = 'text';
 
     await nextTick();
@@ -82,7 +85,13 @@ async function toggleText () {
 
 function saveText () {
     popup.value = null;
-    emit('update', { title: title.value, author: author.value });
+
+    const values: GalleryItemUpdate = { title: title.value, author: author.value };
+    const newYear = year.value === '' ? null : year.value;
+    // only if it was changed, because it replaces the exact date
+    if (newYear !== yearOf(props.item)) values.year = newYear;
+
+    emit('update', values);
 }
 </script>
 

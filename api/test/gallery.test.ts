@@ -292,6 +292,32 @@ describe('existing items', () => {
         expect(res.body).toMatchObject({ id, title: 'Touchdown', author: 'nomisum', size: 'full', image: 'a' });
     });
 
+    it('PUT changes the year and thereby the order, null removes the date', async () => {
+        const createdAt = new Date('2018-03-04T05:06:07.000Z');
+        const [a, b] = await GalleryItem.bulkCreate(['a', 'b'].map(image => ({ image, width: 1, height: 1, title: image, createdAt })));
+        const agent = await loggedInAgent();
+        const images = async (): Promise<string[]> => ((await request(app).get(URL_BASE)).body as GalleryItem[]).map(i => i.image);
+
+        const changed = await agent.put(`${URL_BASE}/${a.id}`).send({ year: 2019 }).expect(200);
+        expect(changed.body).toMatchObject({ title: 'a', createdAt: '2019-07-01T12:00:00.000Z' });
+        expect(await images()).toEqual(['a', 'b']);
+
+        const removed = await agent.put(`${URL_BASE}/${a.id}`).send({ year: null }).expect(200);
+        expect(removed.body).toMatchObject({ title: 'a', createdAt: '2000-01-01T12:00:00.000Z' });
+        expect(await images()).toEqual(['b', 'a']);
+
+        // the exact date stays, if the year isn't sent
+        const renamed = await agent.put(`${URL_BASE}/${b.id}`).send({ title: 'x' }).expect(200);
+        expect(renamed.body).toMatchObject({ title: 'x', createdAt: createdAt.toISOString() });
+    });
+
+    it.each([2000, new Date().getFullYear() + 1, 2015.5, '2015', [2015], ''])('PUT is 422 for the year %j', async (year) => {
+        const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1 });
+        const agent = await loggedInAgent();
+
+        await agent.put(`${URL_BASE}/${id}`).send({ year }).expect(422);
+    });
+
     it('PUT is 422 for an invalid size and 404 for an unknown item', async () => {
         const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1 });
         const agent = await loggedInAgent();

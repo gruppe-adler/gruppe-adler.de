@@ -34,6 +34,7 @@ import EditGalleryTile from '@/components/Gallery/EditGalleryTile.vue';
 import {
     GALLERY_PATH,
     type GalleryItem,
+    type GalleryItemUpdate,
     addGalleryVideo,
     deleteGalleryItem,
     errorMessage,
@@ -109,7 +110,7 @@ async function addVideo (url: string) {
     }
 }
 
-async function updateItem (id: number, values: Parameters<typeof updateGalleryItem>[1]) {
+async function updateItem (id: number, values: GalleryItemUpdate) {
     try {
         const updated = await updateGalleryItem(id, values);
         items.value = items.value?.map(item => item.id === id ? updated : item) ?? null;
