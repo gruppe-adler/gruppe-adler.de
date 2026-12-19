@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "serve": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "test": "vue-tsc --noEmit && vitest run",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@caohenghu/vue-colorpicker": "^1.2.4",
@@ -13,7 +15,7 @@
     "fast-deep-equal": "^3.1.3",
     "lozad": "^1.16.0",
     "marked": "^9.1.0",
-    "vue": "^2.6.14",
+    "vue": "^2.7.16",
     "vue-class-component": "^7.2.3",
     "vue-gtag": "^1.16.1",
     "vue-meta": "^2.4.0",
@@ -22,24 +24,23 @@
   },
   "devDependencies": {
     "@types/lozad": "^1.16.2",
-    "@typescript-eslint/eslint-plugin": "^5.4.0",
-    "@typescript-eslint/parser": "^5.4.0",
-    "@vue/cli-plugin-eslint": "~5.0.0",
-    "@vue/cli-plugin-pwa": "~5.0.0",
-    "@vue/cli-plugin-router": "~5.0.0",
-    "@vue/cli-plugin-typescript": "~5.0.0",
-    "@vue/cli-service": "~5.0.0",
-    "@vue/eslint-config-standard": "^8.0.1",
-    "@vue/eslint-config-typescript": "^12.0.0",
-    "eslint": "^8.51.0",
-    "eslint-plugin-import": "^2.25.3",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^6.1.1",
-    "eslint-plugin-vue": "^9.2.0",
+    "@vitejs/plugin-vue2": "^2.3.4",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "neostandard": "^0.14.2",
     "sass": "^1.32.7",
-    "sass-loader": "^12.0.0",
-    "typescript": "~4.5.5",
-    "vue-template-compiler": "^2.6.14",
-    "webpack-assets-manifest": "^5.1.0"
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^2.2.12"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "overrides": {
+    "@vue/language-core": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

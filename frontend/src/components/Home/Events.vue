@@ -86,12 +86,12 @@ export default class Events extends Vue {
 
     private expanded = true;
     private small = true;
-    private resizeObserver: null|ResizeObserver = null;
+    private resizeObserver: null | ResizeObserver = null;
 
     private created () {
         this.load();
         this.resizeObserver = new ResizeObserver(() => {
-            const list = this.$refs.list as HTMLElement|undefined;
+            const list = this.$refs.list as HTMLElement | undefined;
             if (!list) return;
 
             const { width } = list.getBoundingClientRect();
@@ -160,7 +160,7 @@ export default class Events extends Vue {
     }
 
     private onContainerScroll () {
-        const list = this.$refs.list as HTMLElement|undefined;
+        const list = this.$refs.list as HTMLElement | undefined;
         if (!list) return;
 
         const { scrollLeft, scrollWidth, clientWidth } = list;
@@ -170,7 +170,7 @@ export default class Events extends Vue {
     }
 
     private scroll (factor: number) {
-        const list = this.$refs.list as HTMLElement|undefined;
+        const list = this.$refs.list as HTMLElement | undefined;
         if (!list) return;
 
         const { scrollLeft, scrollWidth, clientWidth } = list;

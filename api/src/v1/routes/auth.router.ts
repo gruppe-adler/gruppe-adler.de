@@ -1,4 +1,3 @@
-import { promisify } from 'node:util';
 import { type NextFunction, type Request, type Response, Router } from 'express';
 import {
     randomState,
@@ -140,7 +139,12 @@ authRouter.get('/me', (req, res) => {
 });
 
 authRouter.get('/logout', wrapAsync(async (req, res) => {
-    await promisify(req.session.destroy.bind(req.session))();
+    await new Promise<void>((resolve, reject) => {
+        req.session.destroy((err: Error | null | undefined) => {
+            if (err) reject(err);
+            else resolve();
+        });
+    });
 
     res.redirect(postLogoutRedirectUri);
 }));

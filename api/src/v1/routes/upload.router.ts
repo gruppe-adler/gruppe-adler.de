@@ -22,7 +22,7 @@ uploadRouter.post('/', [
         throw new ResponseError(415);
     }
 
-    const fileName = uploadService.saveFile(req.body, mime);
+    const fileName = uploadService.saveFile(req.body as Buffer, mime);
 
     res.status(201).json({ fileName });
 }));

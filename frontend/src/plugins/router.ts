@@ -2,14 +2,12 @@ import Vue, { AsyncComponent } from 'vue';
 import VueRouter, { RouteConfig, Route } from 'vue-router';
 import ErrorVue from '@/components/Error.vue';
 import LoaderVue from '@/components/Loader.vue';
+import CMSPageVue from '@/views/CMSPage.vue';
+import HomeVue from '@/views/Home.vue';
 
+// CMS and home pages are bundled with the app, only the editor is loaded on demand
 const AsyncCMSPage: AsyncComponent = () => ({
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    component: import(
-        /* webpackChunkName: "cms-page", webpackMode: "eager" */
-        '@/views/CMSPage.vue'
-    ),
+    component: Promise.resolve(CMSPageVue),
     loading: LoaderVue,
     error: ErrorVue,
     delay: 200,
@@ -17,12 +15,7 @@ const AsyncCMSPage: AsyncComponent = () => ({
 });
 
 const AsyncEditPage: AsyncComponent = () => ({
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    component: import(
-        /* webpackChunkName: "admin", webpackMode: "lazy" */
-        '@/views/EditPage.vue'
-    ),
+    component: import('@/views/EditPage.vue'),
     loading: LoaderVue,
     error: ErrorVue,
     delay: 200,
@@ -30,12 +23,7 @@ const AsyncEditPage: AsyncComponent = () => ({
 });
 
 const AsyncHomePage: AsyncComponent = () => ({
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    component: import(
-        /* webpackChunkName: "home", webpackMode: "eager" */
-        '@/views/Home.vue'
-    ),
+    component: Promise.resolve(HomeVue),
     loading: LoaderVue,
     error: ErrorVue,
     delay: 200,
@@ -89,7 +77,7 @@ const router = new VueRouter({
         if (to.path === from.path) return;
         return { x: 0, y: 0 };
     },
-    base: process.env.BASE_URL,
+    base: import.meta.env.BASE_URL,
     routes
 });
 

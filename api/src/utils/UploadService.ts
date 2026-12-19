@@ -25,9 +25,7 @@ export class UploadService {
     }
 
     public static getInstance (): UploadService {
-        if (this.instance === null) {
-            this.instance = new UploadService();
-        }
+        this.instance ??= new UploadService();
 
         return this.instance;
     }
@@ -53,6 +51,6 @@ export class UploadService {
     }
 
     private static randomName (): string {
-        return (Math.random().toString(36).substr(2)) + (Math.random().toString(36).substr(2));
+        return Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
     }
 }

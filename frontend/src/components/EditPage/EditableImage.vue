@@ -26,11 +26,11 @@ import { Component, Vue, Prop } from 'vue-property-decorator';
 
 @Component
 export default class EditableImageVue extends Vue {
-    @Prop({ required: true }) private value!: string|null;
+    @Prop({ required: true }) private value!: string | null;
     @Prop({ default: '', type: String }) private placeholderStyle!: string;
 
-    private get img (): string|null { return this.value; }
-    private set img (val: string|null) { this.$emit('input', val); }
+    private get img (): string | null { return this.value; }
+    private set img (val: string | null) { this.$emit('input', val); }
 
     private onClick () {
         const uploadInput = this.$refs.file_input as HTMLInputElement;
@@ -50,7 +50,6 @@ export default class EditableImageVue extends Vue {
         reader.onload = (e: ProgressEvent) => {
             if (e.target === null) return;
 
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
             this.img = e.target.result;
         };

@@ -1,4 +1,4 @@
-import { type Request, type Response, type NextFunction, type RequestHandler } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { validationResult } from 'express-validator';
 import ResponseError from './ResponseError.js';
 

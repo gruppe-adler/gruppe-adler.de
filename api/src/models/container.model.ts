@@ -68,12 +68,11 @@ export default class Container extends Model {
     @AfterCreate
     @AfterDestroy
     static async updatePageUpdatedAt (instance: Container): Promise<void> {
-        await (Page.findByPk(instance.pageSlug)).then(async (page): Promise<void> => {
-            if (page === null) { await Promise.resolve(); return; }
+        const page = await Page.findByPk(instance.pageSlug);
+        if (page === null) return;
 
-            page.changed('updatedAt', true);
+        page.changed('updatedAt', true);
 
-            await page.save().then(() => {});
-        });
+        await page.save();
     }
 }

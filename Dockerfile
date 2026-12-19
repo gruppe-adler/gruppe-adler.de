@@ -1,4 +1,4 @@
-FROM node:20 AS api-builder
+FROM node:26 AS api-builder
 
 # Create app directory
 WORKDIR /tmp/
@@ -19,7 +19,7 @@ RUN [ "npm", "run", "build" ]
 
 ##########################################################################################
 
-FROM node:20 AS frontend-builder
+FROM node:26 AS frontend-builder
 
 # Create app directory
 WORKDIR /tmp/
@@ -36,14 +36,14 @@ RUN npm ci
 COPY ./frontend .
 
 # Build project
-ENV NODE_ENV production
+ENV NODE_ENV=production
 
 # Compile
 RUN [ "npm", "run", "build" ]
 
 ##########################################################################################
 
-FROM node:20-alpine
+FROM node:26-alpine
 
 WORKDIR /usr/src/app/
 
@@ -55,7 +55,7 @@ COPY --from=api-builder /tmp/build ./build/
 COPY --from=api-builder /tmp/package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 RUN mkdir -p data
 RUN mkdir -p config

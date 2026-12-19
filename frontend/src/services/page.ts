@@ -7,9 +7,9 @@ export interface Container {
     heading: string;
     content: string;
     footer: string;
-    headerColor: string|null;
-    headerImage: string|null;
-    pinnedImage: string|null;
+    headerColor: string | null;
+    headerImage: string | null;
+    pinnedImage: string | null;
     index: number;
     new?: true;
     pageSlug: string;
@@ -65,7 +65,6 @@ export async function createContainer (c: Container): Promise<Container> {
     }
     await Promise.all(promises);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id, ...body } = c;
 
     const newContainer = await fetchJSON<Container>(`${API_URL}/container`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });

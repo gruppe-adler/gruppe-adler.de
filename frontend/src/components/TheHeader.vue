@@ -11,14 +11,12 @@ import { Component, Vue } from 'vue-property-decorator';
 
 const DEFAULT_VIDEO = 'roadblock.mp4';
 
-/* eslint-disable quote-props */
 const videos: { [key: string]: string } = {
-    'technik': 'repair.mp4',
+    technik: 'repair.mp4',
     'ueber-uns': 'nightfall.mp4',
-    'mitspielen': 'briefing_black_fix.mp4',
-    'kontakt': 'ieds.mp4'
+    mitspielen: 'briefing_black_fix.mp4',
+    kontakt: 'ieds.mp4'
 };
-/* eslint-enable quote-props */
 
 @Component
 export default class TheHeaderVue extends Vue {
@@ -35,7 +33,7 @@ export default class TheHeaderVue extends Vue {
     }
 
     private get baseUrl (): string {
-        return process.env.BASE_URL;
+        return import.meta.env.BASE_URL;
     }
 }
 </script>

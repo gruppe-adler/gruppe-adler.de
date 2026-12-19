@@ -65,12 +65,12 @@ import ResponseError from '@/services/utils/ResponseError';
     }
 })
 export default class PageVue extends Vue {
-    private page: Page|null = null;
+    private page: Page | null = null;
     private loadingError = false;
     private newPage = false;
     private snackbar = '';
     private snackbarColor = '#66AA66';
-    private values: Pick<Page, 'toc'|'title'|'description'|'priority'> = {
+    private values: Pick<Page, 'toc' | 'title' | 'description' | 'priority'> = {
         toc: true,
         title: '',
         description: '',
@@ -255,7 +255,7 @@ export default class PageVue extends Vue {
             }
         }
 
-        const data: Partial<Pick<Page, 'toc'|'title'|'description'|'priority'>> & Pick<Page, 'slug'> = {
+        const data: Partial<Pick<Page, 'toc' | 'title' | 'description' | 'priority'>> & Pick<Page, 'slug'> = {
             slug: this.page.slug,
             toc: (this.values.toc !== this.page.toc) ? this.values.toc : undefined,
             title: (this.values.title !== this.page.title) ? this.values.title : undefined,

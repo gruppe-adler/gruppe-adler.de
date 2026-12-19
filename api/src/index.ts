@@ -1,11 +1,8 @@
 import { join } from 'path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync } from 'fs';
 
-// eslint-disable-next-line import/no-duplicates
-import express from 'express';
-// eslint-disable-next-line import/no-duplicates
-import { type Request, type Response, type NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 
 import bodyParser from 'body-parser';
 import morgan from 'morgan';
@@ -20,8 +17,9 @@ import { getSitemap } from './utils/sitemap.js';
 import { wrapAsync } from './utils/express.js';
 import { Page } from './models/index.js';
 import { requireEnv } from './utils/env.js';
+import { getCacheControl } from './utils/cacheControl.js';
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the CommonJS global
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 const sessionSecret = requireEnv('SESSION_SECRET');
@@ -87,36 +85,13 @@ app.get('/sitemap.xml', wrapAsync(async (req, res) => {
 }));
 
 // frontend
-if (existsSync(join(__dirname, '../frontend'))) {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const assetsManifest: Record<string, string> = JSON.parse(readFileSync(join(__dirname, '../frontend', 'assets-manifest.json'), { encoding: 'utf-8' }));
-
-    const cacheHeaders: Record<string, string | undefined> = {};
-
-    for (const originalFilePath in assetsManifest) {
-        if (Object.prototype.hasOwnProperty.call(assetsManifest, originalFilePath)) {
-            const outputFilePath = assetsManifest[originalFilePath];
-            // we do not cache html files
-            if (!/.+\.(?!html).*$/i.test(outputFilePath)) continue;
-
-            // if the outputFilePath is not equal to the originalFilePath we consider the file as hashed so we can cache it indefinitely (= 1 year)
-            const cacheControl = outputFilePath === originalFilePath ? 'public, max-age=2678400' : 'public, max-age=31536000';
-
-            cacheHeaders[join(__dirname, '../frontend', outputFilePath)] = cacheControl;
-        }
-    }
-
+const frontendDir = join(__dirname, '../frontend');
+if (existsSync(frontendDir)) {
     app.use(
         '/',
-        express.static(join(__dirname, '../frontend'), {
+        express.static(frontendDir, {
             setHeaders: (res: Response, path: string) => {
-                if (/.+\.(?!html).*$/i.test(path)) {
-                    const cacheControl = cacheHeaders[path] ?? 'public, max-age=2678400';
-
-                    res.header('Cache-Control', cacheControl);
-                } else {
-                    res.header('Cache-Control', 'no-store');
-                }
+                res.header('Cache-Control', getCacheControl(frontendDir, path));
             }
         })
     );
@@ -147,7 +122,7 @@ if (existsSync(join(__dirname, '../frontend'))) {
         }
 
         res.header('Cache-Control', 'no-store');
-        res.sendFile(join(__dirname, '../frontend/index.html'));
+        res.sendFile(join(frontendDir, 'index.html'));
     });
 }
 

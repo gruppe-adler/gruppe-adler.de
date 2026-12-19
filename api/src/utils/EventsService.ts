@@ -76,19 +76,23 @@ export class ArmaEventsService {
     private cachedEvents: ArmaEvent[] = [];
     private lastModified: Date = new Date(0);
 
-    // this constructor is actually important to make sure it is private (singleton pattern)
-    // eslint-disable-next-line no-useless-constructor, @typescript-eslint/no-empty-function
+    // private: use getInstance() (singleton pattern)
     private constructor () {
-        void this.cacheEvents();
+        this.refresh();
 
         // fetch new events every half an hour
-        setInterval(this.cacheEvents.bind(this), 1000 * 60 * 30);
+        setInterval(() => { this.refresh(); }, 1000 * 60 * 30);
+    }
+
+    /** Like cacheEvents, but logs failures instead of leaving an unhandled rejection that would crash the process */
+    private refresh (): void {
+        this.cacheEvents().catch((err: unknown) => {
+            console.error('Failed to refresh arma.events events', err);
+        });
     }
 
     public static getInstance (): ArmaEventsService {
-        if (this.instance === null) {
-            this.instance = new ArmaEventsService();
-        }
+        this.instance ??= new ArmaEventsService();
 
         return this.instance;
     }
@@ -122,7 +126,7 @@ export class ArmaEventsService {
 
         const result = await response.json() as {
             data: GetCommunityEventsWithDetailsQuery
-            errors?: any
+            errors?: unknown
         };
 
         if (result.errors) {

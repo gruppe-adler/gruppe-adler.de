@@ -8,7 +8,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <meta name="author" content="Gruppe Adler">
     <meta name="keywords" content="arma, coop, tvt, clan, community, gruppe, milsim, taktisch, deutsch, german">
-    <link rel="icon" href="<%= BASE_URL %>favicon.ico">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/svg+xml" href="/img/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/img/icons/favicon-16x16.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#F0EEEC">
+    <meta name="apple-mobile-web-app-capable" content="no">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Gruppe Adler">
+    <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-152x152.png">
+    <link rel="mask-icon" href="/img/icons/safari-pinned-tab.svg" color="#F0EEEC">
+    <meta name="msapplication-TileImage" content="/img/icons/msapplication-icon-144x144.png">
+    <meta name="msapplication-TileColor" content="#000000">
     <link rel="preconnect" href="https://storage.googleapis.com">
     <link rel="preconnect" href="https://www.google-analytics.com">
     <title>Gruppe Adler: Deutscher Arma COOP & TvT Clan</title>
@@ -38,8 +50,8 @@
 
 <body>
     <noscript id="noJS">
-        <link rel="stylesheet" href="<%= BASE_URL %>style.css">
-        <img src="<%= BASE_URL %>logo.svg" alt="logo">
+        <link rel="stylesheet" href="/style.css">
+        <img src="/logo.svg" alt="logo">
         <div>
             <h1>Gerne würden wir Dir hier was anzeigen</h1>
             <p>
@@ -51,7 +63,7 @@
     </noscript>
     <div id="IEHint" style="display: none;">
         <!-- IE Hint is initially hidden to prevent two issues from pooping up when JS is disabled -->
-        <img src="<%= BASE_URL %>logo.svg" alt="logo">
+        <img src="/logo.svg" alt="logo">
         <div>
             <h1>Gerne würden wir Dir hier was anzeigen</h1>
             <p>
@@ -88,7 +100,7 @@
     
             // load needed styles
             const link = document.createElement('link');
-            link.href = '<%= BASE_URL %>style.css';
+            link.href = '/style.css';
             link.type = 'text/css';
             link.rel = 'stylesheet';
             link.media = 'screen,print';
@@ -97,7 +109,7 @@
     </script>
     </div>
     <div id="app"></div>
-    <!-- built files will be auto injected -->
+    <script type="module" src="/src/main.ts"></script>
 </body>
 
 </html>

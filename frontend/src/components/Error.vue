@@ -1,6 +1,6 @@
-<template functional>
+<template>
     <section class="grad-error">
-        <img class="grad-error__image" v-if="props.type === '404'" src="@/assets/error/404.svg" alt="" />
+        <img class="grad-error__image" v-if="type === '404'" src="@/assets/error/404.svg" alt="" />
         <img class="grad-error__image" v-else src="@/assets/error/generic.svg" alt="" />
         <div class="grad-error__text">
             <slot v-if="$slots.default"></slot>
@@ -10,9 +10,11 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue } from 'vue-property-decorator';
 @Component
-export default class ErrorVue extends Vue {}
+export default class ErrorVue extends Vue {
+    @Prop({ type: String, default: undefined }) private type?: string;
+}
 </script>
 
 <style lang="scss" scoped>

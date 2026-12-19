@@ -5,7 +5,8 @@ import { Container, Page } from './models/index.js';
 
 const sequelize = new Sequelize({
     dialect: 'sqlite',
-    storage: fileURLToPath(new URL('../data/database.sqlite', import.meta.url)),
+    // DATABASE_STORAGE lets tests use ':memory:'
+    storage: process.env.DATABASE_STORAGE ?? fileURLToPath(new URL('../data/database.sqlite', import.meta.url)),
     logging: false
 });
 
