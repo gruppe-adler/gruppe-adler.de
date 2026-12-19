@@ -28,7 +28,7 @@
     "morgan": "^1.10.0",
     "node-fetch": "^3.3.2",
     "openid-client": "^6.8.7",
-    "reflect-metadata": "^0.1.13",
+    "reflect-metadata": "^0.2.2",
     "sequelize-typescript": "^2.1.5",
     "sitemap": "^7.1.1",
     "sqlite3": "^6.0.1",
