@@ -109,7 +109,7 @@ if (existsSync(frontendDir)) {
     Page.addHook('afterCreate', cachePages);
     Page.addHook('afterDestroy', cachePages);
     void cachePages();
-    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+    app.get('/{*path}', (req: Request, res: Response, next: NextFunction) => {
         if (!req.accepts('application/html')) {
             next();
             return;

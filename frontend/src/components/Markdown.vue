@@ -9,25 +9,20 @@ import { marked, Renderer } from 'marked';
 
 const renderer = new Renderer();
 
-renderer.link = function (href, title, text) {
+renderer.link = function (token) {
     let external = false;
 
-    if (href !== null) {
-        try {
-            const url = new URL(href, window.location.origin);
-            external = (url.host !== window.location.host);
-        } catch (err) {
-            external = false;
-        }
+    try {
+        const url = new URL(token.href, window.location.origin);
+        external = (url.host !== window.location.host);
+    } catch (err) {
+        external = false;
     }
 
-    const titleStr = title === null ? '' : ` title="${title}"`;
+    const attributes = external ? 'target="_blank" rel="noreferrer"' : 'data-grad-internal-link';
 
-    if (external) {
-        return `<a target="_blank" rel="noreferrer" href="${href}"${titleStr}>${text}</a>`;
-    } else {
-        return `<a data-grad-internal-link href="${href}"${titleStr}>${text}</a>`;
-    }
+    // marked's own renderer takes care of escaping
+    return Renderer.prototype.link.call(this, token).replace(/^<a /, `<a ${attributes} `);
 };
 
 const props = defineProps<{ md: string }>();
