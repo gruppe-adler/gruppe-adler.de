@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import bodyParser from 'body-parser';
+import { Op } from 'sequelize';
 import { param, body, query, matchedData, type ValidationChain } from 'express-validator';
 import { wrapAsync, globalErrorHandler, return422 } from '../../utils/express.js';
 import { GalleryItem } from '../../models/index.js';
@@ -65,8 +66,28 @@ async function findItem (id: number): Promise<GalleryItem> {
 
 const galleryRouter = Router();
 
-galleryRouter.get('/', wrapAsync(async (req, res) => {
-    const items = await GalleryItem.findAll({ order: [['createdAt', 'DESC'], ['id', 'DESC']] });
+/**
+ * Without parameters this returns all items. `limit` returns only the newest ones, `beforeDate` and `beforeId`
+ * (createdAt and id of the last known item) the ones after it. Unlike an offset this neither skips nor repeats items,
+ * if others are added or deleted in the meantime. The date alone is not enough, because imported images share theirs.
+ */
+galleryRouter.get('/', [
+    query('limit').optional().isString().isInt({ min: 1, max: 100 }).toInt(),
+    query('beforeDate').optional().isString().isISO8601({ strict: true }).custom(isReadableDate).toDate(),
+    query('beforeId').optional().isString().isInt().toInt(),
+    return422
+], wrapAsync(async (req, res) => {
+    const { limit, beforeDate, beforeId } = matchedData<{ limit?: number, beforeDate?: Date, beforeId?: number }>(req);
+
+    if ((beforeDate === undefined) !== (beforeId === undefined)) throw new ResponseError(422, 'beforeDate and beforeId are only valid together.');
+
+    const items = await GalleryItem.findAll({
+        where: beforeDate === undefined
+            ? {}
+            : { [Op.or]: [{ createdAt: { [Op.lt]: beforeDate } }, { createdAt: beforeDate, id: { [Op.lt]: beforeId } }] },
+        order: [['createdAt', 'DESC'], ['id', 'DESC']],
+        limit
+    });
 
     res.header('Cache-Control', 'no-cache');
     res.json(items);

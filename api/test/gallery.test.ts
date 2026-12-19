@@ -283,6 +283,41 @@ describe('existing items', () => {
         expect((res.body as GalleryItem[]).map(i => i.image)).toEqual(['new', 'old']);
     });
 
+    it('GET returns pages without gaps or duplicates, even if items share their date or change in between', async () => {
+        const dates = ['2026-01-03', '2026-01-02', '2026-01-02', '2026-01-02', '2026-01-01'];
+        const created = await GalleryItem.bulkCreate(dates.map((date, i) => ({ image: `${i}`, width: 1, height: 1, createdAt: new Date(date) })));
+        const getPage = async (last?: GalleryItem): Promise<GalleryItem[]> => {
+            const before = last === undefined ? {} : { beforeDate: last.createdAt, beforeId: last.id };
+            return (await request(app).get(URL_BASE).query({ limit: 2, ...before }).expect(200)).body as GalleryItem[];
+        };
+
+        const first = await getPage();
+        expect(first.map(i => i.image)).toEqual(['0', '3']);
+
+        // the last known item disappears and a new one is added at the top
+        await created[3].destroy();
+        await GalleryItem.create({ image: 'new', width: 1, height: 1, createdAt: new Date('2026-01-04') });
+
+        const second = await getPage(first[1]);
+        expect(second.map(i => i.image)).toEqual(['2', '1']);
+
+        const third = await getPage(second[1]);
+        expect(third.map(i => i.image)).toEqual(['4']);
+        expect(await getPage(third[0])).toEqual([]);
+    });
+
+    it.each([
+        'limit=0',
+        'limit=101',
+        'limit=x',
+        'limit=1&limit=2',
+        'beforeDate=2026-01-01',
+        'beforeId=1',
+        'beforeDate=yesterday&beforeId=1'
+    ])('GET is 422 for ?%s', async (query) => {
+        await request(app).get(`${URL_BASE}?${query}`).expect(422);
+    });
+
     it('PUT updates only title, author and size', async () => {
         const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1, author: 'nomisum' });
         const agent = await loggedInAgent();

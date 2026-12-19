@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorMessage, imageSrcset, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
+import { errorMessage, imageSrcset, loadGalleryPage, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
 import ResponseError from '@/services/utils/ResponseError';
 
-const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half' };
+const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half', createdAt: '2026-01-01T12:00:00.000Z' };
 
 describe('imageSrcset', () => {
     const base = 'https://gruppe-adler.de/uploads/gallery/abc';
@@ -13,6 +13,20 @@ describe('imageSrcset', () => {
 
     it('uses the actual width of images which were not enlarged', () => {
         expect(imageSrcset({ ...item, width: 600 })).toBe(`${base}-480.webp 480w, ${base}-960.webp 600w, ${base}-1920.webp 600w`);
+    });
+});
+
+describe('loadGalleryPage', () => {
+    it.each([
+        ['the newest items', undefined, '?limit=24'],
+        ['the items after the last one', item, '?limit=24&beforeDate=2026-01-01T12%3A00%3A00.000Z&beforeId=1']
+    ])('requests %s', async (_, last, query) => {
+        const fetchMock = vi.fn(async () => Response.json([item]));
+        vi.stubGlobal('fetch', fetchMock);
+
+        expect(await loadGalleryPage(last)).toEqual([item]);
+
+        expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`https://gruppe-adler.de/api/v1/gallery${query}`, { credentials: 'include' });
     });
 });
 
