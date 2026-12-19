@@ -143,6 +143,10 @@ galleryRouter.delete('/:id', [
     await item.destroy();
     await removeGalleryImage(item.image);
 
+    // deleting can't be undone, so keep track of who did it. JSON, because a title could contain line breaks
+    const { sub, username } = req.session.user ?? {};
+    console.log('Gallery item deleted', JSON.stringify({ id, title: item.title, youtubeId: item.youtubeId, sub, username }));
+
     res.end();
 }));
 
