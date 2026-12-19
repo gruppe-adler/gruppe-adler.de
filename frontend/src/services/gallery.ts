@@ -14,6 +14,7 @@ export interface GalleryItem {
     title: string;
     author: string;
     size: GallerySize;
+    createdAt: string;
 }
 
 export const GALLERY_PATH = '/ueber-uns/eindruecke';
@@ -36,6 +37,27 @@ export function sourceUrl (item: GalleryItem): string {
     if (item.youtubeId !== null) return `https://youtu.be/${item.youtubeId}`;
 
     return new URL(imageUrl(item), window.location.origin).href;
+}
+
+export interface GalleryYear {
+    heading: string;
+    items: GalleryItem[];
+}
+
+/** The import script uses this year for images without a known date, see import-gallery.mjs */
+const YEAR_WITHOUT_DATE = 2000;
+
+/** Groups the items by year and keeps their order */
+export function groupByYear (items: GalleryItem[]): GalleryYear[] {
+    const years = new Map<string, GalleryItem[]>();
+
+    for (const item of items) {
+        const year = new Date(item.createdAt).getFullYear();
+        const heading = year === YEAR_WITHOUT_DATE ? 'Ohne Datum' : `${year}`;
+        years.set(heading, [...years.get(heading) ?? [], item]);
+    }
+
+    return Array.from(years, ([heading, yearItems]) => ({ heading, items: yearItems }));
 }
 
 export async function loadGallery (): Promise<GalleryItem[]> {

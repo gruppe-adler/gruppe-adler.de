@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorMessage, imageSrcset, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
+import { errorMessage, groupByYear, imageSrcset, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
 import ResponseError from '@/services/utils/ResponseError';
 
-const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half' };
+const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half', createdAt: '2026-01-01T12:00:00.000Z' };
 
 describe('imageSrcset', () => {
     const base = 'https://gruppe-adler.de/uploads/gallery/abc';
@@ -13,6 +13,22 @@ describe('imageSrcset', () => {
 
     it('uses the actual width of images which were not enlarged', () => {
         expect(imageSrcset({ ...item, width: 600 })).toBe(`${base}-480.webp 480w, ${base}-960.webp 600w, ${base}-1920.webp 600w`);
+    });
+});
+
+describe('groupByYear', () => {
+    it('groups by year in the given order, images without a known date have their own group', () => {
+        const items = ['2019-05-01', '2015-07-01', '2015-03-04', '2000-01-01'].map((date, id) => ({ ...item, id, createdAt: `${date}T12:00:00.000Z` }));
+
+        expect(groupByYear(items).map(year => [year.heading, year.items.map(i => i.id)])).toEqual([
+            ['2019', [0]],
+            ['2015', [1, 2]],
+            ['Ohne Datum', [3]]
+        ]);
+    });
+
+    it('is empty without items', () => {
+        expect(groupByYear([])).toEqual([]);
     });
 });
 
