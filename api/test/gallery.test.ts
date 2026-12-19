@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import sharp from 'sharp';
-import sequelize from '../src/database.js';
+import sequelize, { setupDatabase } from '../src/database.js';
 import { GalleryItem } from '../src/models/index.js';
 import { UploadService } from '../src/utils/UploadService.js';
 import { createTestApp } from './helpers/app.js';
@@ -146,6 +146,119 @@ describe('POST /video', () => {
     });
 });
 
+describe('token', () => {
+    const TOKEN = 'a'.repeat(40);
+    const auth = { Authorization: `Bearer ${TOKEN}` };
+
+    beforeEach(() => { vi.stubEnv('GALLERY_TOKEN', TOKEN); });
+    afterEach(() => { vi.unstubAllEnvs(); });
+
+    it('adds an image with all fields, but does not expose its source', async () => {
+        const res = await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg')
+            .query({ title: 'Altes Bild', author: 'nomisum', size: 'third', createdAt: '2015-03-04', source: 'old:a b.jpg' })
+            .send(await testImage(50, 50)).expect(201);
+
+        expect(res.body).toMatchObject({ title: 'Altes Bild', author: 'nomisum', size: 'third', createdAt: '2015-03-04T00:00:00.000Z' });
+        expect(res.body).not.toHaveProperty('source');
+        expect((await request(app).get(URL_BASE)).body[0]).not.toHaveProperty('source');
+        expect((await GalleryItem.findOne())?.source).toBe('old:a b.jpg');
+    });
+
+    it('does not add the same source twice', async () => {
+        const send = async (): Promise<request.Response> => await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg')
+            .query({ source: 'discord:1' }).send(await testImage(50, 50));
+
+        const first = await send();
+        const second = await send();
+
+        expect([first.status, second.status]).toEqual([201, 200]);
+        expect(second.body.id).toBe(first.body.id);
+        expect(storedFiles()).toHaveLength(3);
+    });
+
+    it('adds the same source only once, even if it is sent in parallel', async () => {
+        const image = await testImage(50, 50);
+        const responses = await Promise.all([1, 2, 3].map(async () => await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg')
+            .query({ source: 'discord:1' }).send(image)));
+
+        expect(responses.map(r => r.status).sort((a, b) => a - b)).toEqual([200, 200, 201]);
+        expect(new Set(responses.map(r => (r.body as GalleryItem).id)).size).toBe(1);
+        expect(await GalleryItem.count()).toBe(1);
+        expect(storedFiles()).toHaveLength(3);
+    });
+
+    it('adds items without a source independently', async () => {
+        for (const width of [50, 60]) {
+            // eslint-disable-next-line no-await-in-loop -- one after the other on purpose
+            await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg').send(await testImage(width, 50)).expect(201);
+        }
+        expect(await GalleryItem.count()).toBe(2);
+    });
+
+    it('prefers the given fields over those of YouTube and skips known videos', async () => {
+        const thumbnail = await testImage(480, 360);
+        const fetchMock = vi.fn(async (url: string) => url.includes('oembed')
+            ? Response.json({ title: 'Mountain Lion', author_name: 'Channel' })
+            : new Response(new Uint8Array(thumbnail)));
+        vi.stubGlobal('fetch', fetchMock);
+        const body = { url: 'https://youtu.be/dQw4w9WgXcQ', author: 'nomisum', source: 'discord:2' };
+
+        const res = await request(app).post(`${URL_BASE}/video`).set(auth).send(body).expect(201);
+        expect(res.body).toMatchObject({ title: 'Mountain Lion', author: 'nomisum', youtubeId: 'dQw4w9WgXcQ' });
+
+        fetchMock.mockClear();
+        await request(app).post(`${URL_BASE}/video`).set(auth).send(body).expect(200);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { size: 'huge' },
+        { size: ['full', 'half'] },
+        { createdAt: 'yesterday' },
+        { createdAt: '2020-W10' },
+        { createdAt: ['2020-01-01', '2021-01-01'] },
+        { title: 'x'.repeat(201) },
+        { source: '' }
+    ])('is 422 for %j', async (query) => {
+        await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg').query(query).send(await testImage(50, 50)).expect(422);
+        expect(storedFiles()).toEqual([]);
+    });
+
+    it('can not change or delete items', async () => {
+        const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1 });
+
+        await request(app).put(`${URL_BASE}/${id}`).set(auth).send({ title: 'x' }).expect(401);
+        await request(app).delete(`${URL_BASE}/${id}`).set(auth).expect(401);
+    });
+
+    it.each([
+        ['a wrong token', TOKEN, 'b'.repeat(40)],
+        ['no configured token', '', TOKEN],
+        ['a configured token which is too short', 'short', 'short']
+    ])('is 401 for %s', async (_, configured, sent) => {
+        vi.stubEnv('GALLERY_TOKEN', configured);
+
+        await request(app).post(`${URL_BASE}/image`).set('Authorization', `Bearer ${sent}`).type('image/jpeg').send(await testImage(50, 50)).expect(401);
+
+        expect(await GalleryItem.count()).toBe(0);
+    });
+});
+
+describe('setupDatabase', () => {
+    it('adds the source to a table which was created without it and keeps its items', async () => {
+        await sequelize.getQueryInterface().dropTable('GalleryItems');
+        await sequelize.query('CREATE TABLE `GalleryItems` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `image` TEXT NOT NULL, `width` INTEGER NOT NULL, `height` INTEGER NOT NULL, `youtubeId` TEXT DEFAULT NULL, `title` TEXT DEFAULT \'\', `author` TEXT DEFAULT \'\', `size` TEXT DEFAULT \'half\', `createdAt` DATETIME NOT NULL, `updatedAt` DATETIME NOT NULL)');
+        await sequelize.query('INSERT INTO `GalleryItems` (`image`, `width`, `height`, `createdAt`, `updatedAt`) VALUES (\'a\', 1, 1, \'2026-01-01\', \'2026-01-01\')');
+
+        await setupDatabase();
+        await setupDatabase();
+
+        expect((await GalleryItem.findAll()).map(i => [i.image, i.source])).toEqual([['a', null]]);
+        await GalleryItem.create({ image: 'b', width: 1, height: 1, source: 'x' });
+        await expect(GalleryItem.create({ image: 'c', width: 1, height: 1, source: 'x' })).rejects.toThrow();
+    });
+});
+
 describe('existing items', () => {
     it('GET sorts the newest item first', async () => {
         await GalleryItem.create({ image: 'new', width: 1, height: 1, createdAt: new Date('2026-01-01') });
@@ -170,6 +283,7 @@ describe('existing items', () => {
         const agent = await loggedInAgent();
 
         await agent.put(`${URL_BASE}/${id}`).send({ size: 'huge' }).expect(422);
+        await agent.put(`${URL_BASE}/${id}`).send({ size: ['full'] }).expect(422);
         await agent.put(`${URL_BASE}/999`).send({ size: 'full' }).expect(404);
     });
 

@@ -1,17 +1,37 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import bodyParser from 'body-parser';
-import { param, body, matchedData } from 'express-validator';
+import { param, body, query, matchedData, type ValidationChain } from 'express-validator';
 import { wrapAsync, globalErrorHandler, return422 } from '../../utils/express.js';
 import { GalleryItem } from '../../models/index.js';
 import { GALLERY_SIZES } from '../../models/galleryItem.model.js';
 import { saveGalleryImage, removeGalleryImage } from '../../utils/GalleryImageService.js';
 import { fetchYoutubeVideo, parseYoutubeId } from '../../utils/youtube.js';
 import ResponseError from '../../utils/ResponseError.js';
+import { requireAuthOrToken } from '../../utils/galleryToken.js';
 import { requireAuth } from './auth.router.js';
 
-type VideoFields = Pick<GalleryItem, 'youtubeId' | 'title' | 'author'>;
+type NewItemFields = Partial<Pick<GalleryItem, 'title' | 'author' | 'size' | 'createdAt' | 'source'>>;
 
-async function createItem (imageBuffer: Buffer, fields: Partial<VideoFields> = {}): Promise<GalleryItem> {
+/** Some valid ISO 8601 dates, e.g. the week 2020-W10, can't be read by Date */
+const isReadableDate = (value: string): boolean => !Number.isNaN(Date.parse(value));
+
+/**
+ * Optional fields of a new item. Images send them in the query, because their body is the file.
+ * All of them need isString(), because isIn() and isISO8601() also accept arrays of valid values.
+ */
+const newItemRules = (location: typeof body | typeof query): ValidationChain[] => [
+    location('title').optional().isString().trim().isLength({ max: 200 }),
+    location('author').optional().isString().trim().isLength({ max: 200 }),
+    location('size').optional().isString().isIn(GALLERY_SIZES),
+    location('createdAt').optional().isString().isISO8601({ strict: true }).custom(isReadableDate).toDate(),
+    location('source').optional().isString().isLength({ min: 1, max: 500 })
+];
+
+async function findBySource (source?: string | null): Promise<GalleryItem | null> {
+    return source === undefined || source === null ? null : await GalleryItem.findOne({ where: { source } });
+}
+
+async function createItem (imageBuffer: Buffer, fields: NewItemFields & Partial<Pick<GalleryItem, 'youtubeId'>>): Promise<GalleryItem> {
     const storedImage = await saveGalleryImage(imageBuffer);
 
     try {
@@ -20,6 +40,18 @@ async function createItem (imageBuffer: Buffer, fields: Partial<VideoFields> = {
     } catch (err) {
         await removeGalleryImage(storedImage.image);
         throw err;
+    }
+}
+
+/** Adds the item and sends it, or the existing one if a parallel request has added the same source in the meantime */
+async function sendNewItem (res: Response, imageBuffer: Buffer, fields: Parameters<typeof createItem>[1]): Promise<void> {
+    try {
+        res.status(201).json(await createItem(imageBuffer, fields));
+    } catch (err) {
+        const existing = err instanceof Error && err.name === 'SequelizeUniqueConstraintError' ? await findBySource(fields.source) : null;
+        if (existing === null) throw err;
+
+        res.status(200).json(existing);
     }
 }
 
@@ -41,30 +73,47 @@ galleryRouter.get('/', wrapAsync(async (req, res) => {
 }));
 
 galleryRouter.post('/image', [
-    requireAuth, // before the body parser, so nobody else can send large bodies
+    requireAuthOrToken, // before the body parser, so nobody else can send large bodies
+    ...newItemRules(query),
+    return422,
     bodyParser.raw({ type: 'image/*', limit: '40mb' })
 ], wrapAsync(async (req, res) => {
     if (!Buffer.isBuffer(req.body)) throw new ResponseError(415, 'Es wurde kein Bild gesendet.');
 
+    const fields = matchedData<NewItemFields>(req);
+
+    const existing = await findBySource(fields.source);
+    if (existing !== null) {
+        res.status(200).json(existing);
+        return;
+    }
+
     // only the username, because the name could be a real name and the gallery is public
     const author = req.session.user?.username ?? '';
 
-    res.status(201).json(await createItem(req.body, { author }));
+    await sendNewItem(res, req.body, { author, ...fields });
 }));
 
 galleryRouter.post('/video', [
-    requireAuth,
+    requireAuthOrToken,
     body('url').isString(),
+    ...newItemRules(body),
     return422
 ], wrapAsync(async (req, res) => {
-    const { url } = matchedData<{ url: string }>(req);
+    const { url, ...fields } = matchedData<NewItemFields & { url: string }>(req);
 
     const youtubeId = parseYoutubeId(url);
     if (youtubeId === null) throw new ResponseError(422, 'Das ist kein Link zu einem YouTube Video.');
 
+    const existing = await findBySource(fields.source);
+    if (existing !== null) {
+        res.status(200).json(existing);
+        return;
+    }
+
     const { thumbnail, title, author } = await fetchYoutubeVideo(youtubeId);
 
-    res.status(201).json(await createItem(thumbnail, { youtubeId, title, author }));
+    await sendNewItem(res, thumbnail, { title, author, ...fields, youtubeId });
 }));
 
 galleryRouter.put('/:id', [
@@ -72,7 +121,7 @@ galleryRouter.put('/:id', [
     param('id').isInt().toInt(),
     body('title').optional().isString().trim().isLength({ max: 200 }),
     body('author').optional().isString().trim().isLength({ max: 200 }),
-    body('size').optional().isIn(GALLERY_SIZES),
+    body('size').optional().isString().isIn(GALLERY_SIZES),
     return422
 ], wrapAsync(async (req, res) => {
     const { id, ...updateData } = matchedData<Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & Pick<GalleryItem, 'id'>>(req);
