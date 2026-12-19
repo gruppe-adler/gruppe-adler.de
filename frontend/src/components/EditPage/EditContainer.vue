@@ -41,6 +41,10 @@
         </Container>
         <div v-if="values !== null" class="grad-edit-container__actions">
             <EditHeaderColor v-model="values.headerColor" />
+            <div class="grad-edit-container__move">
+                <ActionButton icon="arrow_upward" tooltip="Nach oben verschieben" color="#6CAACC" :disabled="first" @click="$emit('move', -1)" />
+                <ActionButton icon="arrow_downward" tooltip="Nach unten verschieben" color="#6CAACC" :disabled="last" @click="$emit('move', 1)" />
+            </div>
             <span style="height: 1rem;"></span>
             <ActionButton v-if="saveShown" icon="save" :tooltip="values.new ? 'Container speichern' : 'Änderungen speichern'" color="#66AA66" @click="save" />
             <template v-if="cancelShown">
@@ -69,10 +73,15 @@ import ActionButton from '@/components/ActionButton.vue';
 import EditableImage from './EditableImage.vue';
 import EditHeaderColor from './HeaderColor.vue';
 
-const props = defineProps<{ container: Container }>();
+const props = defineProps<{
+    container: Container;
+    first?: boolean;
+    last?: boolean;
+}>();
 const emit = defineEmits<{
     save: [values: Container | (Partial<Container> & Pick<Container, 'id'>)];
     delete: [container: Container];
+    move: [offset: -1 | 1];
 }>();
 
 const values = ref<Container | null>(null);
@@ -85,7 +94,14 @@ function updateValues () {
 }
 
 updateValues();
-watch(() => props.container, updateValues, { deep: true });
+
+// moving a container only changes its index, which must not discard unsaved changes
+watch(() => props.container.index, index => {
+    if (values.value !== null) values.value.index = index;
+});
+watch(() => ({ ...props.container, index: 0 }), (container, oldContainer) => {
+    if (!equal(container, oldContainer)) updateValues();
+});
 
 watch(editHeading, async () => {
     if (!editHeading.value) return;
@@ -143,7 +159,12 @@ function save () {
         display: grid;
         grid-row-gap: .5rem;
         align-content: flex-start;
+        justify-items: start;
+    }
 
+    &__move {
+        display: flex;
+        column-gap: .5rem;
     }
 
     &__delete {
