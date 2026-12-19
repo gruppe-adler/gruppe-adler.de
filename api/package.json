@@ -30,7 +30,7 @@
     "openid-client": "^6.8.7",
     "reflect-metadata": "^0.1.13",
     "sequelize-typescript": "^2.1.5",
-    "sitemap": "^7.1.1",
+    "sitemap": "^10.0.0",
     "sqlite3": "^6.0.1",
     "zlib": "^1.0.5"
   },
