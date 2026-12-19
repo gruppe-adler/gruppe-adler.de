@@ -27,6 +27,17 @@ const newItemRules = (location: typeof body | typeof query): ValidationChain[] =
     location('source').optional().isString().isLength({ min: 1, max: 500 })
 ];
 
+/** Images without a known date are stored with this year, see import-gallery.mjs. They are the last ones of the gallery. */
+const YEAR_WITHOUT_DATE = 2000;
+
+const isYear = (value: unknown): boolean => value === null
+    || (Number.isInteger(value) && Number(value) > YEAR_WITHOUT_DATE && Number(value) <= new Date().getFullYear());
+
+/** The same dates as in import-gallery.mjs: the middle of the year, because the exact date is unknown */
+function dateOfYear (year: number | null): Date {
+    return new Date(year === null ? `${YEAR_WITHOUT_DATE}-01-01T12:00:00Z` : `${year}-07-01T12:00:00Z`);
+}
+
 async function findBySource (source?: string | null): Promise<GalleryItem | null> {
     return source === undefined || source === null ? null : await GalleryItem.findOne({ where: { source } });
 }
@@ -122,13 +133,17 @@ galleryRouter.put('/:id', [
     body('title').optional().isString().trim().isLength({ max: 200 }),
     body('author').optional().isString().trim().isLength({ max: 200 }),
     body('size').optional().isString().isIn(GALLERY_SIZES),
+    body('year').optional().custom(isYear), // null removes the date
     return422
 ], wrapAsync(async (req, res) => {
-    const { id, ...updateData } = matchedData<Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & Pick<GalleryItem, 'id'>>(req);
+    const { id, year, ...updateData } = matchedData<Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & Pick<GalleryItem, 'id'> & { year?: number | null }>(req);
 
     const item = await findItem(id);
 
-    res.json(await item.update(updateData));
+    // not item.update(), because it silently ignores createdAt
+    await GalleryItem.update(year === undefined ? updateData : { ...updateData, createdAt: dateOfYear(year) }, { where: { id } });
+
+    res.json(await item.reload());
 }));
 
 galleryRouter.delete('/:id', [

@@ -47,13 +47,18 @@ export interface GalleryYear {
 /** The import script uses this year for images without a known date, see import-gallery.mjs */
 const YEAR_WITHOUT_DATE = 2000;
 
+/** null for images without a known date */
+export function yearOf (item: GalleryItem): number | null {
+    const year = new Date(item.createdAt).getFullYear();
+    return year === YEAR_WITHOUT_DATE ? null : year;
+}
+
 /** Groups the items by year and keeps their order */
 export function groupByYear (items: GalleryItem[]): GalleryYear[] {
     const years = new Map<string, GalleryItem[]>();
 
     for (const item of items) {
-        const year = new Date(item.createdAt).getFullYear();
-        const heading = year === YEAR_WITHOUT_DATE ? 'Ohne Datum' : `${year}`;
+        const heading = `${yearOf(item) ?? 'Ohne Datum'}`;
         years.set(heading, [...years.get(heading) ?? [], item]);
     }
 
@@ -72,7 +77,10 @@ export async function addGalleryVideo (url: string): Promise<GalleryItem> {
     return await fetchJSON<GalleryItem>(`${API_URL}/gallery/video`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
 }
 
-export async function updateGalleryItem (id: number, values: Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>>): Promise<GalleryItem> {
+/** `year: null` removes the date */
+export type GalleryItemUpdate = Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & { year?: number | null };
+
+export async function updateGalleryItem (id: number, values: GalleryItemUpdate): Promise<GalleryItem> {
     return await fetchJSON<GalleryItem>(`${API_URL}/gallery/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
 }
 
