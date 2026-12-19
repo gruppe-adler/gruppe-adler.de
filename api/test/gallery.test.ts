@@ -176,6 +176,17 @@ describe('token', () => {
         expect(storedFiles()).toHaveLength(3);
     });
 
+    it('adds the same source only once, even if it is sent in parallel', async () => {
+        const image = await testImage(50, 50);
+        const responses = await Promise.all([1, 2, 3].map(async () => await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg')
+            .query({ source: 'discord:1' }).send(image)));
+
+        expect(responses.map(r => r.status).sort((a, b) => a - b)).toEqual([200, 200, 201]);
+        expect(new Set(responses.map(r => (r.body as GalleryItem).id)).size).toBe(1);
+        expect(await GalleryItem.count()).toBe(1);
+        expect(storedFiles()).toHaveLength(3);
+    });
+
     it('adds items without a source independently', async () => {
         for (const width of [50, 60]) {
             // eslint-disable-next-line no-await-in-loop -- one after the other on purpose
@@ -200,7 +211,15 @@ describe('token', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it.each([{ size: 'huge' }, { createdAt: 'yesterday' }, { title: 'x'.repeat(201) }, { source: '' }])('is 422 for %j', async (query) => {
+    it.each([
+        { size: 'huge' },
+        { size: ['full', 'half'] },
+        { createdAt: 'yesterday' },
+        { createdAt: '2020-W10' },
+        { createdAt: ['2020-01-01', '2021-01-01'] },
+        { title: 'x'.repeat(201) },
+        { source: '' }
+    ])('is 422 for %j', async (query) => {
         await request(app).post(`${URL_BASE}/image`).set(auth).type('image/jpeg').query(query).send(await testImage(50, 50)).expect(422);
         expect(storedFiles()).toEqual([]);
     });
@@ -264,6 +283,7 @@ describe('existing items', () => {
         const agent = await loggedInAgent();
 
         await agent.put(`${URL_BASE}/${id}`).send({ size: 'huge' }).expect(422);
+        await agent.put(`${URL_BASE}/${id}`).send({ size: ['full'] }).expect(422);
         await agent.put(`${URL_BASE}/999`).send({ size: 'full' }).expect(404);
     });
 
