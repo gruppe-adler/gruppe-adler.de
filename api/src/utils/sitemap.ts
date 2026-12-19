@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import { SitemapStream, streamToPromise } from 'sitemap';
 import { createGzip } from 'zlib';
+import { databaseReady } from '../database.js';
 import { Page } from '../models/index.js';
 import { GALLERY_PATH } from './appPages.js';
 
@@ -17,7 +18,7 @@ if (fs.existsSync(BUILD_TIME_PATH)) {
     }
 }
 
-const initialCachePromise = cacheSitemap();
+const initialCachePromise = databaseReady.then(cacheSitemap);
 
 Page.addHook('afterCreate', cacheSitemap);
 Page.addHook('afterDestroy', cacheSitemap);

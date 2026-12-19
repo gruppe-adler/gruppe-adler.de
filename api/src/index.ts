@@ -12,13 +12,15 @@ import session from 'express-session';
 
 import v1Router from './v1/index.js';
 
-import './database.js';
+import { databaseReady } from './database.js';
 import { getSitemap } from './utils/sitemap.js';
 import { wrapAsync } from './utils/express.js';
 import { Page } from './models/index.js';
 import { requireEnv } from './utils/env.js';
 import { APP_PAGES } from './utils/appPages.js';
 import { getCacheControl } from './utils/cacheControl.js';
+import { ALLOWED_ORIGINS } from './utils/allowedOrigins.js';
+import { serveUploads } from './utils/serveUploads.js';
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the CommonJS global
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -35,13 +37,7 @@ app.set('trust proxy', 1);
 // cors
 app.use(cors({
     credentials: true,
-    origin: [
-        /gruppe-adler.de$/i,
-        /localhost:[0-9]+$/i,
-        /127.0.0.1:[0-9]+$/i,
-        /127.0.0.1$/i,
-        /localhost$/i
-    ]
+    origin: ALLOWED_ORIGINS
 }));
 
 // sessions
@@ -53,6 +49,7 @@ app.use(
         cookie: {
             secure: process.env.NODE_ENV === 'production',
             httpOnly: true,
+            sameSite: 'lax', // not strict, because the callback of the login comes from Keycloak
             maxAge: 24 * 60 * 60 * 1000 // 1 day
         }
     })
@@ -71,8 +68,8 @@ app.use(compression());
 app.use('/api/v1', v1Router);
 
 // file names are random and files never change
-app.use('/uploads/gallery', express.static(join(__dirname, '../data/uploads/gallery'), { maxAge: '1y', immutable: true }));
-app.use('/uploads', express.static(join(__dirname, '../data/uploads')));
+app.use('/uploads/gallery', serveUploads(join(__dirname, '../data/uploads/gallery'), { maxAge: '1y', immutable: true }));
+app.use('/uploads', serveUploads(join(__dirname, '../data/uploads')));
 
 app.get('/sitemap.xml', wrapAsync(async (req, res) => {
     res.header('Content-Type', 'application/xml');
@@ -108,7 +105,7 @@ if (existsSync(frontendDir)) {
 
     Page.addHook('afterCreate', cachePages);
     Page.addHook('afterDestroy', cachePages);
-    void cachePages();
+    void databaseReady.then(cachePages);
     app.get('/{*path}', (req: Request, res: Response, next: NextFunction) => {
         if (!req.accepts('application/html')) {
             next();
@@ -132,8 +129,10 @@ const {
 
 const port = Number.parseInt(PORT, 10);
 
-app.listen(port, () => {
-    console.log(`
+void databaseReady.then(() => {
+    app.listen(port, () => {
+        console.log(`
         Server listening on http://localhost:${port}
     `);
+    });
 });

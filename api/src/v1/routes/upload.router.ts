@@ -10,8 +10,8 @@ const uploadService = UploadService.getInstance();
 const uploadRouter = Router();
 
 uploadRouter.post('/', [
-    bodyParser.raw({ type: 'image/*', limit: '20mb' }),
-    requireAuth
+    requireAuth, // before the body parser, so nobody else can send large bodies
+    bodyParser.raw({ type: 'image/*', limit: '20mb' })
 ], wrapAsync(async (req, res) => {
     res.setHeader('Accept', UploadService.ALLOWED_MIME_TYPES.join(', '));
 
