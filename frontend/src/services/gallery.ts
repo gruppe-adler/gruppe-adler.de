@@ -14,7 +14,6 @@ export interface GalleryItem {
     title: string;
     author: string;
     size: GallerySize;
-    createdAt: string;
 }
 
 export const GALLERY_PATH = '/ueber-uns/eindruecke';
@@ -22,8 +21,6 @@ export const GALLERY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Widths of the stored variants, see GalleryImageService of the API */
 const IMAGE_WIDTHS = [480, 960, 1920];
-
-export const GALLERY_PAGE_SIZE = 24;
 
 export function imageUrl (item: GalleryItem, width: number = 1920): string {
     return `${API_URI}/uploads/gallery/${item.image}-${width}.webp`;
@@ -43,17 +40,6 @@ export function sourceUrl (item: GalleryItem): string {
 
 export async function loadGallery (): Promise<GalleryItem[]> {
     return await fetchJSON<GalleryItem[]>(`${API_URL}/gallery`);
-}
-
-/** Loads the items following `last`, or the newest ones without it. Fewer than GALLERY_PAGE_SIZE items mean that there are no more. */
-export async function loadGalleryPage (last?: GalleryItem): Promise<GalleryItem[]> {
-    const params = new URLSearchParams({ limit: `${GALLERY_PAGE_SIZE}` });
-    if (last !== undefined) {
-        params.set('beforeDate', last.createdAt);
-        params.set('beforeId', `${last.id}`);
-    }
-
-    return await fetchJSON<GalleryItem[]>(`${API_URL}/gallery?${params}`);
 }
 
 export async function uploadGalleryImage (file: File): Promise<GalleryItem> {
