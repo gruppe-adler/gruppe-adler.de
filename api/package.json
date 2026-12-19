@@ -29,6 +29,7 @@
     "node-fetch": "^3.3.2",
     "openid-client": "^6.9.1",
     "reflect-metadata": "^0.2.2",
+    "sequelize": "^6.37.8",
     "sequelize-typescript": "^2.1.5",
     "sharp": "^0.35.6",
     "sitemap": "^10.0.0",
