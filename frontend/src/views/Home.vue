@@ -48,8 +48,8 @@ useHead({
     padding: .25rem;
     text-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, .5);
     font-size: 1.3rem;
-    backdrop-filter: blur(1px);
     -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
     border-radius: .25rem;
     margin-bottom: 1rem;
     margin-top: -4rem;

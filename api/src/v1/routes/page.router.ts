@@ -7,7 +7,7 @@ import { requireAuth } from './auth.router.js';
 
 const pageRouter = Router();
 
-pageRouter.get('/*', wrapAsync(async (req, res) => {
+pageRouter.get('/{*slug}', wrapAsync(async (req, res) => {
     const slug = req.path;
 
     const page = await Page.findByPk(slug);
@@ -21,7 +21,7 @@ pageRouter.get('/*', wrapAsync(async (req, res) => {
     res.json(page);
 }));
 
-pageRouter.put('/*', [
+pageRouter.put('/{*slug}', [
     requireAuth,
     body('toc').optional().isBoolean().toBoolean(),
     body('description').optional(),
@@ -31,7 +31,7 @@ pageRouter.put('/*', [
 ], wrapAsync(async (req, res) => {
     const slug = req.path;
 
-    const updateData = matchedData(req) as Partial<Pick<Page, 'toc' | 'description' | 'title' | 'priority'>>;
+    const updateData = matchedData<Partial<Pick<Page, 'toc' | 'description' | 'title' | 'priority'>>>(req);
 
     const page: Page | null = await Page.findByPk(slug);
 
@@ -53,14 +53,14 @@ pageRouter.post('/', [
     body('priority').optional().isFloat({ min: 0, max: 1 }).toFloat(),
     return422
 ], wrapAsync(async (req, res) => {
-    const data = matchedData(req) as Partial<Pick<Page, 'toc' | 'description' | 'title' | 'priority'>> & Pick<Page, 'slug'>;
+    const data = matchedData<Partial<Pick<Page, 'toc' | 'description' | 'title' | 'priority'>> & Pick<Page, 'slug'>>(req);
 
     const page = await Page.create(data);
 
     res.status(201).json(page);
 }));
 
-pageRouter.delete('/*', [
+pageRouter.delete('/{*slug}', [
     requireAuth
 ], wrapAsync(async (req, res) => {
     const slug = req.path;

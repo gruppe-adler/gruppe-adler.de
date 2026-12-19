@@ -25,7 +25,7 @@ containerRouter.post('/', [
     body('pageSlug').isString(),
     return422
 ], wrapAsync(async (req, res) => {
-    const data = matchedData(req) as OptionalContainerFields & Pick<Container, 'pageSlug'>;
+    const data = matchedData<OptionalContainerFields & Pick<Container, 'pageSlug'>>(req);
 
     const container = await Container.create(data);
 
@@ -39,7 +39,7 @@ containerRouter.put('/:id', [
     body('pageSlug').optional().isString(),
     return422
 ], wrapAsync(async (req, res) => {
-    const { id, ...updateData } = matchedData(req) as OptionalContainerFields & Partial<Pick<Container, 'pageSlug'>> & Pick<Container, 'id'>;
+    const { id, ...updateData } = matchedData<OptionalContainerFields & Partial<Pick<Container, 'pageSlug'>> & Pick<Container, 'id'>>(req);
 
     const container: Container | null = await Container.findByPk(id);
 
@@ -57,7 +57,7 @@ containerRouter.delete('/:id', [
     param('id').isInt().toInt(),
     return422
 ], wrapAsync(async (req, res) => {
-    const { id } = matchedData(req) as { id: number };
+    const { id } = matchedData<{ id: number }>(req);
 
     const container: Container | null = await Container.findByPk(id);
 
