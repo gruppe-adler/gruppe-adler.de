@@ -26,6 +26,7 @@ export async function setupDatabase (): Promise<void> {
     await sequelize.sync();
 }
 
-void setupDatabase();
+/** Resolves as soon as all tables exist. Everything which uses the database on startup has to wait for it. */
+export const databaseReady = setupDatabase();
 
 export default sequelize;
