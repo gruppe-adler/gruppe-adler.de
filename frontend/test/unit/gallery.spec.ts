@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorMessage, groupByYear, imageSrcset, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
+import { errorMessage, groupByYear, imageSrcset, monthOf, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
 import ResponseError from '@/services/utils/ResponseError';
 
 const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half', createdAt: '2026-01-01T12:00:00.000Z' };
@@ -17,18 +17,37 @@ describe('imageSrcset', () => {
 });
 
 describe('groupByYear', () => {
-    it('groups by year in the given order, images without a known date have their own group', () => {
-        const items = ['2019-05-01', '2015-07-01', '2015-03-04', '2000-01-01'].map((date, id) => ({ ...item, id, createdAt: `${date}T12:00:00.000Z` }));
+    const groups = (dates: string[]) => groupByYear(dates.map((date, id) => ({ ...item, id, createdAt: `${date}T12:00:00.000Z` })))
+        .map(year => [year.heading, year.months.map(month => [month.heading, month.items.map(i => i.id)])]);
 
-        expect(groupByYear(items).map(year => [year.heading, year.items.map(i => i.id)])).toEqual([
-            ['2019', [0]],
-            ['2015', [1, 2]],
-            ['Ohne Datum', [3]]
+    it('groups by year and month in the given order, images without a known date have their own group', () => {
+        expect(groups(['2019-05-20', '2019-05-01', '2019-03-04', '2015-03-04', '2000-01-01'])).toEqual([
+            ['2019', [['Mai', [0, 1]], ['März', [2]]]],
+            ['2015', [['März', [3]]]],
+            ['Ohne Datum', [[null, [4]]]]
+        ]);
+    });
+
+    it('puts images without a known month at the end of their year', () => {
+        expect(groups(['2019-08-01', '2019-07-15', '2019-07-01', '2019-03-04', '2015-07-01'])).toEqual([
+            ['2019', [['August', [0]], ['Juli', [1]], ['März', [3]], ['Ohne Monat', [2]]]],
+            ['2015', [[null, [4]]]]
         ]);
     });
 
     it('is empty without items', () => {
         expect(groupByYear([])).toEqual([]);
+    });
+});
+
+describe('monthOf', () => {
+    it.each([
+        ['2019-07-15T12:00:00.000Z', 7],
+        ['2019-07-01T12:00:01.000Z', 7], // an exact date
+        ['2019-07-01T12:00:00.000Z', null],
+        ['2000-01-01T12:00:00.000Z', null]
+    ])('%s', (createdAt, month) => {
+        expect(monthOf({ ...item, createdAt })).toBe(month);
     });
 });
 

@@ -20,16 +20,19 @@
                 <Container>
                     <template v-slot:header><h2>{{ year.heading }}</h2></template>
                 </Container>
-                <GalleryGrid>
-                    <GalleryTile v-for="item in year.items" :key="item.id" :item="item" @open="openIndex = items.indexOf(item)" />
-                </GalleryGrid>
+                <div v-for="month in year.months" :key="month.heading ?? ''" class="grad-gallery-month">
+                    <h3 v-if="month.heading !== null">{{ month.heading }}</h3>
+                    <GalleryGrid>
+                        <GalleryTile v-for="item in month.items" :key="item.id" :item="item" @open="openIndex = shownItems.indexOf(item)" />
+                    </GalleryGrid>
+                </div>
             </section>
         </template>
         <GalleryLightbox
-            v-if="items !== null && openIndex !== null"
-            :item="items[openIndex]"
+            v-if="openIndex !== null"
+            :item="shownItems[openIndex]"
             :has-previous="openIndex > 0"
-            :has-next="openIndex < items.length - 1"
+            :has-next="openIndex < shownItems.length - 1"
             @previous="openIndex--"
             @next="openIndex++"
             @close="openIndex = null"
@@ -60,6 +63,8 @@ const loadingError = ref(false);
 const openIndex = ref<number | null>(null);
 
 const years = computed(() => groupByYear(items.value ?? []));
+/** In the order of the page, which differs from the one of the API for items without a known month */
+const shownItems = computed(() => years.value.flatMap(year => year.months.flatMap(month => month.items)));
 const headings = computed(() => years.value.map(year => year.heading));
 
 const route = useRoute();
@@ -87,6 +92,8 @@ useHead({
 </script>
 
 <style lang="scss" scoped>
+@import "@/assets/color-macros.scss";
+
 .grad-gallery-year {
     width: 100%;
     scroll-margin-top: 7.5rem; // height of the fixed navbar
@@ -107,6 +114,21 @@ useHead({
         @media (max-width: 600px) {
             margin-bottom: .5rem;
         }
+    }
+}
+
+.grad-gallery-month {
+    & + & {
+        margin-top: 1.75rem;
+    }
+
+    h3 {
+        margin: 0 0 .75rem;
+        color: $text-color-secondary;
+        font-family: 'Oswald', sans-serif;
+        font-size: 1.125rem;
+        font-weight: normal;
+        text-transform: uppercase;
     }
 }
 

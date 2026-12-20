@@ -38,6 +38,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     rmSync(uploadsDir, { recursive: true, force: true });
 });
@@ -309,6 +310,34 @@ describe('existing items', () => {
         // the exact date stays, if the year isn't sent
         const renamed = await agent.put(`${URL_BASE}/${b.id}`).send({ title: 'x' }).expect(200);
         expect(renamed.body).toMatchObject({ title: 'x', createdAt: createdAt.toISOString() });
+    });
+
+    it.each([
+        [2, '2019-02-15'],
+        [7, '2019-07-15'],
+        [12, '2019-12-15'],
+        [null, '2019-07-01']
+    ])('PUT changes the month to %j together with the year', async (month, date) => {
+        const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1, createdAt: new Date('2018-03-04T05:06:07.000Z') });
+        const agent = await loggedInAgent();
+
+        const res = await agent.put(`${URL_BASE}/${id}`).send({ year: 2019, month }).expect(200);
+
+        expect(res.body).toMatchObject({ createdAt: `${date}T12:00:00.000Z` });
+    });
+
+    it.each([
+        ...[0, 13, 1.5, '5', [5], ''].map(month => ({ year: 2019, month })),
+        { month: 5 },
+        { year: null, month: 5 },
+        { year: 2026, month: 6 } // in the future
+    ])('PUT is 422 for %j', async (values) => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-05-10T12:00:00Z') });
+        const { id } = await GalleryItem.create({ image: 'a', width: 1, height: 1 });
+        const agent = await loggedInAgent();
+
+        await agent.put(`${URL_BASE}/${id}`).send(values).expect(422);
+        await agent.put(`${URL_BASE}/${id}`).send({ year: 2026, month: 5 }).expect(200);
     });
 
     it.each([2000, new Date().getFullYear() + 1, 2015.5, '2015', [2015], ''])('PUT is 422 for the year %j', async (year) => {
