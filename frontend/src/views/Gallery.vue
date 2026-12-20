@@ -4,7 +4,7 @@
             <ActionButton icon="edit" tooltip="Galerie bearbeiten" @click="$router.push(`/edit${GALLERY_PATH}`)" />
         </ActionButtons>
         <template v-if="years.length > 1" v-slot:left>
-            <GalleryYears :headings="headings" vertical />
+            <GalleryYears :years="years" vertical />
         </template>
         <Error v-if="loadingError">
             Scheint so als ob beim Laden der Galerie etwas schief gelaufen ist.<br />Versuche es in ein paar Sekunden erneut!
@@ -14,7 +14,7 @@
         <template v-else>
             <!-- replaces the links on the left, which are hidden on small screens -->
             <Container v-if="years.length > 1" class="grad-gallery-jump">
-                <GalleryYears :headings="headings" />
+                <GalleryYears :years="years" />
             </Container>
             <section
                 v-for="(year, i) in years"
@@ -25,7 +25,12 @@
                 <Container>
                     <template v-slot:header><h2>{{ year.heading }}</h2></template>
                 </Container>
-                <div v-for="month in year.months" :key="month.heading ?? ''" class="grad-gallery-month">
+                <div
+                    v-for="month in year.months"
+                    :id="month.heading === null ? undefined : monthID(year, month)"
+                    :key="month.heading ?? ''"
+                    class="grad-gallery-month"
+                >
                     <h3 v-if="month.heading !== null">{{ month.heading }}</h3>
                     <GalleryGrid>
                         <GalleryTile v-for="item in month.items" :key="item.id" :item="item" @open="openIndex = shownItems.indexOf(item)" />
@@ -55,7 +60,7 @@ import GalleryTile from '@/components/Gallery/GalleryTile.vue';
 import GalleryLightbox from '@/components/Gallery/GalleryLightbox.vue';
 import GalleryYears from '@/components/Gallery/GalleryYears.vue';
 
-import { GALLERY_PATH, type GalleryItem, groupByYear, loadGallery } from '@/services/gallery';
+import { GALLERY_PATH, type GalleryItem, groupByYear, loadGallery, monthID } from '@/services/gallery';
 import { headingToID } from '@/services/headingToID';
 import { isLoggedIn } from '@/services/user';
 
@@ -70,7 +75,6 @@ const openIndex = ref<number | null>(null);
 const years = computed(() => groupByYear(items.value ?? []));
 /** In the order of the page, which differs from the one of the API for items without a known month */
 const shownItems = computed(() => years.value.flatMap(year => year.months.flatMap(month => month.items)));
-const headings = computed(() => years.value.map(year => year.heading));
 
 const route = useRoute();
 
@@ -78,7 +82,7 @@ loadGallery().then(
     async result => {
         items.value = result;
 
-        // the browser can't do this itself, because the years don't exist yet when the page opens
+        // the browser can't do this itself, because the years and months don't exist yet when the page opens
         await nextTick();
         document.getElementById(route.hash.substring(1))?.scrollIntoView();
     },
@@ -140,6 +144,8 @@ useHead({
 }
 
 .grad-gallery-month {
+    scroll-margin-top: 7.5rem; // height of the fixed navbar
+
     & + & {
         margin-top: 1.75rem;
     }

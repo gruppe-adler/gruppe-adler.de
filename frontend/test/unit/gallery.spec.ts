@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorMessage, groupByYear, imageSrcset, monthOf, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
+import { errorMessage, groupByYear, imageSrcset, monthID, monthOf, uploadGalleryImage, type GalleryItem } from '@/services/gallery';
 import ResponseError from '@/services/utils/ResponseError';
 
 const item: GalleryItem = { id: 1, image: 'abc', width: 1920, height: 1080, youtubeId: null, title: '', author: '', size: 'half', createdAt: '2026-01-01T12:00:00.000Z' };
@@ -37,6 +37,13 @@ describe('groupByYear', () => {
 
     it('is empty without items', () => {
         expect(groupByYear([])).toEqual([]);
+    });
+});
+
+describe('monthID', () => {
+    it('differs between the same months of different years', () => {
+        const years = groupByYear(['2019-03-04', '2019-07-01', '2015-03-04'].map(date => ({ ...item, createdAt: `${date}T12:00:00.000Z` })));
+        expect(years.flatMap(year => year.months.map(month => monthID(year, month)))).toEqual(['2019-märz', '2019-ohne-monat', '2015-märz']);
     });
 });
 
