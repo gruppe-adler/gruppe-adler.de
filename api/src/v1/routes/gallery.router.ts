@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express';
 import bodyParser from 'body-parser';
-import { param, body, query, matchedData, type ValidationChain } from 'express-validator';
+import { param, body, query, matchedData, type CustomValidator, type ValidationChain } from 'express-validator';
 import { wrapAsync, globalErrorHandler, return422 } from '../../utils/express.js';
 import { GalleryItem } from '../../models/index.js';
 import { GALLERY_SIZES } from '../../models/galleryItem.model.js';
@@ -33,9 +33,24 @@ const YEAR_WITHOUT_DATE = 2000;
 const isYear = (value: unknown): boolean => value === null
     || (Number.isInteger(value) && Number(value) > YEAR_WITHOUT_DATE && Number(value) <= new Date().getFullYear());
 
-/** The same dates as in import-gallery.mjs: the middle of the year, because the exact date is unknown */
-function dateOfYear (year: number | null): Date {
-    return new Date(year === null ? `${YEAR_WITHOUT_DATE}-01-01T12:00:00Z` : `${year}-07-01T12:00:00Z`);
+/** Only together with a year, and not in the future */
+const isMonth: CustomValidator = (month: unknown, { req }) => {
+    if (month === null) return true;
+
+    const { year } = req.body as { year?: unknown };
+    const now = new Date();
+    return Number.isInteger(month) && Number(month) >= 1 && Number(month) <= 12
+        && Number.isInteger(year) && (Number(year) < now.getFullYear() || Number(month) <= now.getMonth() + 1);
+};
+
+/**
+ * The exact date is unknown, so it's the middle of the month or the year. Without a month or year these are the same
+ * dates as in import-gallery.mjs. The homepage recognizes by the 1st of July that the month is unknown.
+ */
+function dateOf (year: number | null, month: number | null): Date {
+    if (year === null) return new Date(`${YEAR_WITHOUT_DATE}-01-01T12:00:00Z`);
+    if (month === null) return new Date(`${year}-07-01T12:00:00Z`);
+    return new Date(`${year}-${String(month).padStart(2, '0')}-15T12:00:00Z`);
 }
 
 async function findBySource (source?: string | null): Promise<GalleryItem | null> {
@@ -134,14 +149,15 @@ galleryRouter.put('/:id', [
     body('author').optional().isString().trim().isLength({ max: 200 }),
     body('size').optional().isString().isIn(GALLERY_SIZES),
     body('year').optional().custom(isYear), // null removes the date
+    body('month').optional().custom(isMonth),
     return422
 ], wrapAsync(async (req, res) => {
-    const { id, year, ...updateData } = matchedData<Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & Pick<GalleryItem, 'id'> & { year?: number | null }>(req);
+    const { id, year, month, ...updateData } = matchedData<Partial<Pick<GalleryItem, 'title' | 'author' | 'size'>> & Pick<GalleryItem, 'id'> & { year?: number | null, month?: number | null }>(req);
 
     const item = await findItem(id);
 
     // not item.update(), because it silently ignores createdAt
-    await GalleryItem.update(year === undefined ? updateData : { ...updateData, createdAt: dateOfYear(year) }, { where: { id } });
+    await GalleryItem.update(year === undefined ? updateData : { ...updateData, createdAt: dateOf(year, month ?? null) }, { where: { id } });
 
     res.json(await item.reload());
 }));

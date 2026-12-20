@@ -14,8 +14,8 @@
                 </Tooltip>
             </div>
             <div class="grad-edit-gallery-tile__buttons">
-                <Tooltip :text="popup === 'text' ? '' : (item.title || 'Titel, Autor und Jahr')">
-                    <button :class="{ open: popup === 'text' }" aria-label="Titel, Autor und Jahr bearbeiten" @click="toggleText">
+                <Tooltip :text="popup === 'text' ? '' : (item.title || 'Titel, Autor und Datum')">
+                    <button :class="{ open: popup === 'text' }" aria-label="Titel, Autor und Datum bearbeiten" @click="toggleText">
                         <i class="material-icons" aria-hidden="true">text_fields</i>
                     </button>
                 </Tooltip>
@@ -34,6 +34,10 @@
                 <input ref="title_input" v-model="title" type="text" maxlength="200" placeholder="Titel" aria-label="Titel" />
                 <input v-model="author" type="text" maxlength="200" placeholder="Autor" aria-label="Autor" />
                 <input v-model="year" type="number" min="2001" :max="new Date().getFullYear()" placeholder="Jahr (leer: ohne Datum)" aria-label="Jahr, leer lassen für ohne Datum" />
+                <select v-model="month" :disabled="year === ''" aria-label="Monat">
+                    <option :value="null">Ohne Monat</option>
+                    <option v-for="(name, i) in MONTHS" :key="name" :value="i + 1" :disabled="isFuture(i)">{{ name }}</option>
+                </select>
                 <button type="submit">Speichern</button>
             </form>
             <div v-else-if="popup === 'delete'" class="grad-edit-gallery-tile__popup">
@@ -48,7 +52,7 @@
 import { nextTick, ref, useTemplateRef } from 'vue';
 import GalleryTile from './GalleryTile.vue';
 import Tooltip from '@/components/Tooltip.vue';
-import { type GalleryItem, type GalleryItemUpdate, type GallerySize, sourceUrl, yearOf } from '@/services/gallery';
+import { type GalleryItem, type GalleryItemUpdate, type GallerySize, MONTHS, monthOf, sourceUrl, yearOf } from '@/services/gallery';
 
 const SIZES: Array<{ size: GallerySize; name: string; icon: string }> = [
     { size: 'full', name: 'Volle Größe', icon: 'photo_size_select_actual' },
@@ -66,6 +70,7 @@ const popup = ref<'text' | 'delete' | null>(null);
 const title = ref('');
 const author = ref('');
 const year = ref<number | ''>(''); // an empty number input is ''
+const month = ref<number | null>(null);
 const titleInput = useTemplateRef<HTMLInputElement>('title_input');
 
 async function toggleText () {
@@ -77,10 +82,17 @@ async function toggleText () {
     title.value = props.item.title;
     author.value = props.item.author;
     year.value = yearOf(props.item) ?? '';
+    month.value = monthOf(props.item);
     popup.value = 'text';
 
     await nextTick();
     titleInput.value?.focus();
+}
+
+/** The index starts at 0, like the months of Date */
+function isFuture (monthIndex: number): boolean {
+    const now = new Date();
+    return year.value === now.getFullYear() && monthIndex > now.getMonth();
 }
 
 function saveText () {
@@ -88,8 +100,12 @@ function saveText () {
 
     const values: GalleryItemUpdate = { title: title.value, author: author.value };
     const newYear = year.value === '' ? null : year.value;
-    // only if it was changed, because it replaces the exact date
-    if (newYear !== yearOf(props.item)) values.year = newYear;
+    const newMonth = newYear === null ? null : month.value;
+    // only if one of them was changed, because they replace the exact date
+    if (newYear !== yearOf(props.item) || newMonth !== monthOf(props.item)) {
+        values.year = newYear;
+        values.month = newMonth;
+    }
 
     emit('update', values);
 }
@@ -181,13 +197,18 @@ $grey: #5F5F5F;
     background-color: black;
     box-shadow: 0 .5rem 1.25rem rgba(black, .25);
 
-    input {
+    input,
+    select {
         padding: .75rem;
         border: none;
         outline: none;
         color: white;
         background-color: #333;
         font: inherit;
+    }
+
+    select:disabled {
+        opacity: .5;
     }
 
     button {
