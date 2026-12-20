@@ -1,4 +1,5 @@
 import { API_URI, API_URL } from '.';
+import { headingToID } from './headingToID';
 import { fetchJSON } from './utils';
 import ResponseError from './utils/ResponseError';
 
@@ -50,6 +51,11 @@ export interface GalleryMonth {
 export interface GalleryYear {
     heading: string;
     months: GalleryMonth[];
+}
+
+/** ID of the month's section on the page, the year is needed because every year has the same months */
+export function monthID (year: GalleryYear, month: GalleryMonth): string {
+    return headingToID(`${year.heading} ${month.heading}`);
 }
 
 /** The import script uses this year for images without a known date, see import-gallery.mjs */
