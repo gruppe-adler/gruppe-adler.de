@@ -16,7 +16,12 @@
             <Container v-if="years.length > 1" class="grad-gallery-jump">
                 <GalleryYears :headings="headings" />
             </Container>
-            <section v-for="year in years" :id="headingToID(year.heading)" :key="year.heading" class="grad-gallery-year">
+            <section
+                v-for="(year, i) in years"
+                :id="headingToID(year.heading)"
+                :key="year.heading"
+                :class="['grad-gallery-year', { 'grad-gallery-year--first': i === 0 }]"
+            >
                 <Container>
                     <template v-slot:header><h2>{{ year.heading }}</h2></template>
                 </Container>
@@ -114,6 +119,23 @@ useHead({
         @media (max-width: 600px) {
             margin-bottom: .5rem;
         }
+    }
+}
+
+// the header image reaches 6.5rem into the page and would cover the first month, so it starts below the image
+.grad-gallery-year--first > .grad-container {
+    margin-bottom: 3.25rem;
+}
+
+// the jump links are above the first year, so it is already below the image
+@media (max-width: 1180px) {
+    .grad-gallery-jump + .grad-gallery-year--first > .grad-container {
+        margin-bottom: 1.25rem;
+    }
+}
+@media (max-width: 600px) {
+    .grad-gallery-jump + .grad-gallery-year--first > .grad-container {
+        margin-bottom: .5rem;
     }
 }
 
