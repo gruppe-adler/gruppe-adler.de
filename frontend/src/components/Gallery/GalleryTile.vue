@@ -1,11 +1,12 @@
 <template>
     <figure :class="['grad-gallery-tile', `grad-gallery-tile--${item.size}`]">
+        <!-- loading has to be before src: Vue sets the attributes in this order, and Safari would load all images immediately -->
         <img
+            loading="lazy"
             :src="imageUrl(item, 960)"
             :srcset="imageSrcset(item)"
             :sizes="sizes"
             :alt="item.title"
-            loading="lazy"
         />
         <slot>
             <span v-if="item.youtubeId !== null" class="grad-gallery-tile__play">
