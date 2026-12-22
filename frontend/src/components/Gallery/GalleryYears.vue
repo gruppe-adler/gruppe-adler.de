@@ -81,6 +81,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', updateCurrent));
     &--vertical {
         flex-direction: column;
         flex-wrap: nowrap;
+        // the links are only as wide as their text, not as the whole column next to the gallery
+        align-items: flex-start;
         position: sticky;
         top: 9rem;
         max-height: calc(100vh - 10rem);
@@ -96,6 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', updateCurrent));
     &__months {
         display: flex;
         flex-direction: column;
+        align-items: flex-start;
         gap: .25rem;
         padding-left: 1rem;
         font-size: .875rem;

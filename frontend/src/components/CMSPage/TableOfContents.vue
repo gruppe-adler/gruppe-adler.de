@@ -97,6 +97,8 @@ nextTick(() => {
 
         > a {
             display: block;
+            // only as wide as the text, not as the whole column next to the content
+            width: fit-content;
             cursor: pointer;
         }
     }
