@@ -1,7 +1,7 @@
 <template>
     <Content>
         <section class="grad-blog__intro">
-            Wir sind eine deutsche Arma Community und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.
+            Wir sind eine deutsche Arma Community und spielen Milsim Coop sowie taktische TvT Missionen mit Mods wie ACE und RHS.
             <router-link to="/ueber-uns">
                 <span class="material-icons" aria-hidden="true">arrow_forward</span>
                 <span>Mehr lesen</span>
@@ -34,7 +34,7 @@ import Events from '@/components/Home/Events.vue';
 useHead({
     title: 'Gruppe Adler: Deutscher Arma COOP & TvT Clan',
     meta: [
-        { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE, TFAR und RHS.' }
+        { name: 'description', content: 'Gruppe Adler ist ein deutscher Arma Clan. Die Community spezialisiert sich auf Milsim Coop und taktische TvT Missionen mit Mods wie ACE und RHS.' }
     ]
 });
 </script>
