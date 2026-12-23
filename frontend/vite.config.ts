@@ -17,7 +17,7 @@ export default defineConfig({
         preprocessorOptions: {
             scss: {
                 // existing styles still use @import and global functions; migrate to @use separately
-                silenceDeprecations: ['import', 'global-builtin', 'color-functions']
+                silenceDeprecations: ['import', 'global-builtin']
             }
         }
     },
